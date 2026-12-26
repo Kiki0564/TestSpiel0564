@@ -19,7 +19,7 @@ main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
 .stats{display:flex;gap:.5rem;flex-wrap:wrap}.stat.dice{font-size:1.2rem;background:#111;color:#fff;min-width:110px;text-align:center}
 .stat{border:1px solid var(--ink);border-radius:7px;padding:.35rem .6rem;font-weight:650;background:#fff}
 .world-title{font-size:1.25rem;font-weight:750;margin:0 0 .25rem}
-.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:.9rem}
+.board{display:grid;grid-template-columns:repeat(var(--board-cols,8),minmax(0,1fr));grid-auto-rows:minmax(58px,auto);gap:4px;margin-top:.9rem;align-items:stretch}
 .cell{cursor:pointer;touch-action:manipulation;min-height:58px;overflow:hidden;border:1.5px solid var(--ink);border-radius:7px;padding:5px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:.78rem;position:relative}
 .cell .symbol{font-size:1.1rem;line-height:1.1;font-weight:800}
 .cell.selectable{border:3px double #111;background:#e8e8e8;cursor:pointer;font-weight:800}.cell:focus-visible{outline:3px solid #555;outline-offset:2px}.cell.current{outline:4px double var(--ink);outline-offset:-5px;background:repeating-linear-gradient(135deg,#fff 0 5px,#ccc 5px 7px)}
@@ -169,14 +169,27 @@ function updateMissionHeading(){const n=((state.mission-1)%missionNames.length);
 function save(){state.puzzleSerial=puzzleSerial;state.types=types;state.cardBag=cardBag;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;$("answerFeedback").textContent="";}
+function boardCell(i,cols,rows,mission){
+ const row=Math.floor(i/cols),offset=i%cols;let col=(row%2===0)?offset:cols-1-offset;
+ let x=col,y=row;
+ if(mission===2){x=row;y=(col%2===0)?offset:rows-1-offset;}
+ else if(mission===3){x=cols-1-col;y=row;}
+ else if(mission===4){x=col;y=rows-1-row;}
+ else if(mission===5){x=cols-1-col;y=rows-1-row;}
+ else if(mission===6){x=row;y=rows-1-col;}
+ else if(mission===7){x=cols-1-row;y=col;}
+ else if(mission===8){x=col;y=row; if(row%2===1)x=Math.max(0,Math.min(cols-1,x-1));}
+ return {x,y};
+}
 function render(){
  $("position").textContent=state.pos===0?"Start":String(state.pos);$("relics").textContent=state.relics;$("lives").textContent=state.lives;$("dieTop").textContent=state.lastDie?["","⚀","⚁","⚂","⚃","⚄","⚅"][state.lastDie]: "–";
- $("board").innerHTML="";
- const target=-1;
- types.forEach((type,i)=>{const d=document.createElement("div");const next=false;d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"")+(next?" selectable":"");d.setAttribute("aria-label",i===0?"Startfeld": "Feld "+i+": "+labels[type]);
+ const board=$("board");board.innerHTML="";
+ const cols=window.matchMedia("(max-width:650px)").matches?5:8;const rows=Math.ceil(types.length/cols);board.style.setProperty("--board-cols",cols);
+ board.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+ types.forEach((type,i)=>{const d=document.createElement("div");const pt=boardCell(i,cols,rows,state.mission);d.style.gridColumn=String(pt.x+1);d.style.gridRow=String(pt.y+1);d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");d.setAttribute("aria-label",i===0?"Startfeld": "Feld "+i+": "+labels[type]);
  d.innerHTML=`<span class="num">${i===0?"":i}</span><span class="symbol">${symbols[type]}</span><small>${i===0?"START":labels[type]}</small>`;
  if(i===state.pos){const p=document.createElement("span");p.className="piece";p.textContent=pieces[state.piece];p.setAttribute("aria-label","Deine Spielfigur");d.append(p);}
- $("board").append(d);});
+ board.append(d);});
  [...$("piecePicker").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===state.piece)));
 }
 function renderPicker(){ $("piecePicker").innerHTML="";pieces.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent=p;b.title=pieceNames[i];b.setAttribute("aria-label",pieceNames[i]);b.setAttribute("aria-pressed",String(i===state.piece));b.onclick=()=>{state.piece=i;render();save();};$("piecePicker").append(b);});}
