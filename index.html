@@ -99,9 +99,19 @@ const cards=[
  ["Versteckter Vorrat","Du entdeckst ein kleines Relikt.","relic",1],
  ["Stiller Gang","Der Gang ist sicher. Es geschieht nichts.","none",0],
  ["Alter Mechanismus","Eine verborgene Tür öffnet sich. Du ziehst sofort 3 Felder vor.","move",3],
- ["Staubwolke","Du verlierst kurz die Orientierung. Diese Karte hat keine weitere Wirkung.","none",0],
- ["Lose Bodenplatte","Du löst eine Falle aus und verlierst ein Leben.","life",-1]
+ ["Staubwolke","Du verlierst kurz die Orientierung. Du setzt diese Runde aus.","skip",0],
+ ["Lose Bodenplatte","Du löst eine Falle aus und verlierst ein Leben.","life",-1],
+ ["Geheime Nische","Hinter einem Stein findest du ein Relikt.","relic",1],
+ ["Wächter erwacht","Ein Wächter versperrt den Weg. Du gehst 2 Felder zurück.","move",-2],
+ ["Wasserstelle","Du findest einen verborgenen Vorrat und erhältst ein Leben.","heal",1],
+ ["Sandschleuse","Der Sand trägt dich ein Stück weiter. Du ziehst 1 Feld vor.","move",1],
+ ["Zerbrochene Fackel","Du verlierst die Orientierung und gehst 1 Feld zurück.","move",-1],
+ ["Altes Amulett","Ein Amulett schützt dich. Du erhältst ein Leben.","heal",1],
+ ["Geheimtür","Du entdeckst einen kurzen Durchgang und ziehst 2 Felder vor.","move",2],
+ ["Einsturz","Steine versperren den Weg. Du verlierst ein Leben.","life",-1],
+ ["Leere Truhe","Die Truhe ist leer. Diesmal findest du nichts.","none",0]
 ];
+let cardBag=[];
 let puzzleSerial=0;
 const usedPuzzleIds=new Set();
 function makePuzzle(){
@@ -155,12 +165,17 @@ function showCard(c){
  const p=document.createElement("p");p.textContent=c[1];$("challenge").append(p);
  if(c[2]==="move"){const m=document.createElement("div");m.className="move";m.textContent=(c[3]>0?"➜ Vorwärts: ":"← Rückwärts: ")+Math.abs(c[3])+" Felder";$("challenge").append(m);}
 }
-function drawCard(){const c=cards[Math.floor(Math.random()*cards.length)];showCard(c);
+function drawCard(){
+ if(cardBag.length===0){cardBag=cards.map((_,i)=>i);for(let i=cardBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cardBag[i],cardBag[j]]=[cardBag[j],cardBag[i]];}}
+ const c=cards[cardBag.pop()];showCard(c);
  if(c[2]==="move"){const before=state.pos;state.pos=Math.max(0,Math.min(29,state.pos+c[3]));state.visited.push(state.pos);setStatus("Die Karte bewegt deine Figur von Feld "+(before+1)+" auf Feld "+(state.pos+1)+".");}
- else if(c[2]==="relic"){state.relics++;setStatus("Du erhältst ein Relikt!");}
- else if(c[2]==="life"){state.lives=Math.max(0,state.lives-1);setStatus("Du verlierst ein Leben.");}
+ else if(c[2]==="relic"){state.relics++;setStatus("Du erhältst ein Relikt! Insgesamt: "+state.relics+".");}
+ else if(c[2]==="life"){state.lives=Math.max(0,state.lives-1);setStatus("Du verlierst ein Leben. Verbleibend: "+state.lives+".");}
+ else if(c[2]==="heal"){state.lives=Math.min(5,state.lives+1);setStatus("Du erhältst ein Leben. Insgesamt: "+state.lives+".");}
+ else if(c[2]==="skip"){setStatus("Du setzt deinen nächsten Zug aus.");}
  else setStatus("Ereigniskarte gelesen. Es gibt keine weitere Bewegung.");
- addLog("Karte gezogen: "+c[0]+".");render();save();}
+ addLog("Ereigniskarte: "+c[0]+".");render();save();
+}
 function showPuzzle(){
  const p=makePuzzle();activePuzzle=p;
  $("challenge").innerHTML="";
