@@ -217,13 +217,16 @@ function showHint(){
  const btn=$("hintButton");if(btn)btn.textContent=shown===2?"Hinweis erneut anzeigen":"Nächsten Hinweis anzeigen";
 }
 function answer(i){
- if(!activePuzzle)return;
- const p=activePuzzle,ok=i===p.answer;
+ if(!activePuzzle||activePuzzle.answered)return;
+ const p=activePuzzle,ok=i===p.answer;p.answered=true;
  if(ok)state.relics++;else state.lives=Math.max(0,state.lives-1);
+ state.movesLeft=0;
  $("answerFeedback").textContent=ok?"Richtig! Du erhältst ein Relikt.":"Leider falsch. Du verlierst ein Leben.";
  const e=document.createElement("p");e.textContent="Erklärung: "+p.why;$("challenge").append(e);
  const buttons=$("challenge").querySelectorAll(".options button");buttons.forEach(b=>b.disabled=true);
- activePuzzle=null;render();save();
+ const done=document.createElement("p");done.textContent="Du bleibst auf diesem Feld. Es gibt keine automatische Zusatzbewegung.";done.style.fontWeight="700";$("challenge").append(done);
+ const next=document.createElement("button");next.type="button";next.textContent="Weiter – nächster Zug";next.onclick=()=>{activePuzzle=null;$("challenge").innerHTML="<h3>Rätsel abgeschlossen</h3><p>Du stehst weiterhin auf Feld "+state.pos+". Würfle, wenn du bereit bist.</p>";$("dieResult").textContent="Rätsel abgeschlossen. Du kannst jetzt neu würfeln.";render();save();};$("challenge").append(next);
+ render();if(state.lives<=0)gameOver();else save();
 }
 function gameOver(){state.lives=0;$("roll").disabled=true;$("draw").disabled=true;$("challenge").innerHTML="<h3>Abenteuer gescheitert</h3><p>Du hast keine Leben mehr. Mission "+state.mission+" ist fehlgeschlagen.</p><p>Du musst diese Mission von vorne beginnen. Position, Relikte und Fortschritt dieser Mission werden zurückgesetzt.</p><button id='retryMission' type='button'>Mission neu starten</button>";$("retryMission").onclick=()=>restartMission();setStatus("Keine Leben mehr – Mission fehlgeschlagen.");save();}
 function restartMission(){state.pos=0;state.relics=0;state.lives=3;state.visited=[];state.lastDie="–";state.movesLeft=0;state.trackLength=trackLengthFor(state.mission,state.gameSeed);state.types=makeTrack(state.mission,state.gameSeed);types=state.types;activePuzzle=null;cardBag=[];$("roll").disabled=false;$("draw").disabled=false;$("dieResult").textContent="Letzter Würfelwurf: –";$("challenge").innerHTML="<h3>Neuer Versuch</h3><p>"+missionBriefs[(state.mission-1)%missionBriefs.length]+"</p>";$("log").innerHTML="<li>Mission "+state.mission+" beginnt von vorn.</li>";render();updateMissionHeading();save();setStatus("Mission neu gestartet. Viel Erfolg!");}
