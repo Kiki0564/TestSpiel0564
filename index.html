@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Chronicles of Forgotten Worlds</title>
+<style>
+:root{color-scheme:light;--ink:#111;--paper:#fff;--line:#111;--muted:#555}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+button,select{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:.65rem .85rem;min-height:44px}
+button:focus-visible,select:focus-visible{outline:3px solid #555;outline-offset:3px}
+button:disabled{opacity:.45}
+header{border-bottom:3px double var(--ink);padding:1rem;max-width:1100px;margin:auto}
+h1{font-size:clamp(1.35rem,4vw,2rem);margin:0}
+.sub{margin:.25rem 0 0;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
+.panel{border:2px solid var(--ink);border-radius:12px;padding:1rem}
+.topbar{display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.stats{display:flex;gap:.5rem;flex-wrap:wrap}
+.stat{border:1px solid var(--ink);border-radius:7px;padding:.35rem .6rem;font-weight:650}
+.world-title{font-size:1.25rem;font-weight:750;margin:0 0 .25rem}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:.9rem}
+.cell{min-height:67px;border:1.5px solid var(--ink);border-radius:7px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:.78rem;position:relative}
+.cell .symbol{font-size:1.35rem;line-height:1.1;font-weight:800}
+.cell.current{outline:4px double var(--ink);outline-offset:-5px;background:repeating-linear-gradient(135deg,#fff 0 5px,#ddd 5px 7px)}
+.cell.done{background:#eee}
+.cell .num{align-self:flex-start;font-size:.7rem;font-weight:700}
+.cell small{font-size:.68rem}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+.actions button{flex:1 1 125px}
+.primary{background:#111;color:#fff}
+.card{border:3px double var(--ink);padding:1rem;border-radius:10px;min-height:170px;background:repeating-linear-gradient(0deg,#fff 0 28px,#eee 29px 30px)}
+.card h3{margin:.1rem 0 .5rem;font-size:1.15rem}
+.card p{margin:.35rem 0}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.5rem;margin-top:.75rem}
+.options button{min-height:52px;font-weight:700}
+.feedback{font-weight:750;min-height:1.5em;margin-top:.65rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.muted{color:var(--muted)}
+#log{max-height:150px;overflow:auto;padding-left:1.25rem;margin:.5rem 0}
+footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:var(--muted);font-size:.85rem}
+@media(max-width:650px){.two{grid-template-columns:1fr}.board{grid-template-columns:repeat(5,minmax(0,1fr))}.cell{min-height:60px;font-size:.7rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar"><div><h1>Chronicles of Forgotten Worlds</h1><p class="sub">A language-light, monochrome adventure board game</p></div><button id="newGame">New expedition</button></div>
+</header>
+<main>
+  <section class="panel">
+    <div class="topbar">
+      <div><p class="world-title" id="worldName">The Valley of the Pharaohs</p><div class="muted" id="missionText">Mission 1 · Find the three seals</div></div>
+      <div class="stats"><span class="stat">Position: <b id="position">1</b>/30</span><span class="stat">Relics: <b id="relics">0</b></span><span class="stat">Lives: <b id="lives">3</b></span></div>
+    </div>
+    <div class="board" id="board" aria-label="Game board"></div>
+    <div class="actions">
+      <button class="primary" id="roll">Roll die 🎲</button>
+      <button id="draw">Draw card ▤</button>
+      <button id="save">Save game</button>
+      <button id="reset">Reset position</button>
+    </div>
+    <p class="feedback" id="status" aria-live="polite">Roll the die to begin your expedition.</p>
+  </section>
+  <div class="two">
+    <section class="panel">
+      <h2>Challenge</h2>
+      <div class="card" id="challenge"><h3>Expedition briefing</h3><p>Travel across the ancient valley. Solve visual and logic challenges, collect relics and reach the hidden chamber.</p><p class="muted">No word or letter puzzles. Designed for grayscale screens.</p></div>
+      <div class="feedback" id="answerFeedback" aria-live="polite"></div>
+    </section>
+    <section class="panel">
+      <h2>Expedition log</h2>
+      <ul id="log"><li>Your expedition is ready.</li></ul>
+      <p class="muted">Progress is stored locally on this device when you choose “Save game”.</p>
+    </section>
+  </div>
+</main>
+<footer>Prototype build · Black-and-white interface · Offline-ready · All puzzle prompts use numbers, shapes, positions or visual logic.</footer>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const types = ["start","safe","puzzle","treasure","event","safe","puzzle","shortcut","treasure","safe","event","puzzle","safe","treasure","danger","safe","puzzle","treasure","event","safe","puzzle","safe","shortcut","treasure","danger","puzzle","safe","treasure","event","goal"];
+const symbols = {start:"⌂",safe:"○",puzzle:"◇",treasure:"◆",event:"?",shortcut:"↗",danger:"⚠",goal:"★"};
+const labels = {start:"Start",safe:"Path",puzzle:"Puzzle",treasure:"Relic",event:"Event",shortcut:"Passage",danger:"Trap",goal:"Temple"};
+let state = {pos:0,relics:0,lives:3,visited:[],mission:1};
+let activePuzzle = null;
+const puzzleBank = [
+ {title:"Shape sequence",prompt:"Which shape completes the sequence?",visual:"○　□　△　○　□　?",opts:["○","□","△"],answer:2,why:"The sequence repeats circle, square, triangle."},
+ {title:"Number pattern",prompt:"Choose the missing number.",visual:"2　　4　　8　　16　　?",opts:["18","24","32"],answer:2,why:"Each number is doubled."},
+ {title:"Balance logic",prompt:"A square weighs as much as two circles. One square and one circle weigh 9. What does one circle weigh?",visual:"□ = ○ + ○　　　□ + ○ = 9",opts:["2","3","4"],answer:1,why:"Three circles equal 9, so each circle is 3."},
+ {title:"Odd one out",prompt:"Which tile is different?",visual:"[●●]　[●●]　[●●]　[●○]",opts:["1","2","4"],answer:2,why:"The fourth tile contains a hollow circle."},
+ {title:"Turn the path",prompt:"The explorer faces north ↑. Turn right, then turn around. Which way now?",visual:"↑　→　↓　←",opts:["↑ North","→ East","← West"],answer:2,why:"Right from north is east; turning around gives west."},
+ {title:"Count the sides",prompt:"How many sides do three separate triangles have altogether?",visual:"△　△　△",opts:["6","9","12"],answer:1,why:"Each triangle has 3 sides; 3 × 3 = 9."},
+ {title:"Sequence of dots",prompt:"How many dots come next?",visual:"●　●●　●●●　?",opts:["●●","●●●●","●●●●●"],answer:1,why:"One dot is added each time."},
+ {title:"Route choice",prompt:"A path has 3 steps forward, 2 back, then 4 forward. How many steps from the start?",visual:"→→→　←←　→→→→",opts:["3","5","9"],answer:1,why:"3 − 2 + 4 = 5."}
+];
+const cards = [
+ ["Ancient map","A stone map reveals a safe passage. Move forward 2 spaces.","move",2],
+ ["Loose stones","The floor shifts beneath you. Move back 1 space.","move",-1],
+ ["Hidden cache","You discover a small relic.","relic",1],
+ ["Quiet corridor","Nothing blocks your way. Keep this card.","none",0],
+ ["Old mechanism","A hidden door opens. Move forward 3 spaces.","move",3],
+ ["Dust cloud","You lose your bearings. Miss no turn; simply pause and look around.","none",0],
+ ["Broken tile","You trigger a harmless trap. Lose one life.","life",-1]
+];
+function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);}
+function render(){
+ $("position").textContent=state.pos+1;$("relics").textContent=state.relics;$("lives").textContent=state.lives;
+ $("board").innerHTML="";
+ types.forEach((type,i)=>{
+  const d=document.createElement("div");d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");
+  d.innerHTML=`<span class="num">${i+1}</span><span class="symbol">${symbols[type]}</span><small>${labels[type]}</small>`;
+  $("board").append(d);
+ });
+}
+function setStatus(t){$("status").textContent=t;}
+function showPuzzle(){
+ const p=puzzleBank[Math.floor(Math.random()*puzzleBank.length)];activePuzzle=p;
+ const box=$("challenge");box.innerHTML="";
+ const h=document.createElement("h3");h.textContent=p.title;box.append(h);
+ const q=document.createElement("p");q.textContent=p.prompt;box.append(q);
+ const v=document.createElement("p");v.style.fontSize="1.45rem";v.style.fontWeight="750";v.style.textAlign="center";v.textContent=p.visual;box.append(v);
+ const opts=document.createElement("div");opts.className="options";
+ p.opts.forEach((o,i)=>{const b=document.createElement("button");b.textContent=o;b.addEventListener("click",()=>answer(i));opts.append(b);});
+ box.append(opts);$("answerFeedback").textContent="";setStatus("Solve the challenge to earn a relic.");
+}
+function answer(i){
+ if(!activePuzzle)return;
+ const correct=i===activePuzzle.answer;
+ $("answerFeedback").textContent=correct?"Correct. You found the clue and gained a relic.":"Not quite. The explanation is shown below.";
+ if(correct)state.relics++;else state.lives=Math.max(0,state.lives-1);
+ const explanation=document.createElement("p");explanation.textContent=activePuzzle.why;$("challenge").append(explanation);
+ activePuzzle=null;render();
+ if(state.lives===0){setStatus("Expedition failed. Start a new expedition to try again.");$("roll").disabled=true;}
+ else setStatus(correct?"Well done! Continue your expedition.":"You lost one life. Continue when ready.");
+}
+function land(){
+ const t=types[state.pos];state.visited.push(state.pos);
+ if(t==="puzzle")showPuzzle();
+ else if(t==="treasure"){state.relics++;setStatus("A relic is hidden here. You collected it!");addLog("Relic collected at space "+(state.pos+1)+".");}
+ else if(t==="event")drawCard();
+ else if(t==="danger"){state.lives=Math.max(0,state.lives-1);setStatus("A trap! You lost one life.");}
+ else if(t==="shortcut"){state.pos=Math.min(types.length-1,state.pos+2);setStatus("Secret passage! Move ahead two spaces.");}
+ else if(t==="goal"){setStatus(state.relics>=3?"The hidden chamber opens. Mission complete!":"The chamber is sealed. Find at least 3 relics, then return to the temple.");if(state.relics>=3){addLog("MISSION COMPLETE — The hidden chamber is yours!");$("missionText").textContent="Mission complete · The first seal is yours";}}
+ else setStatus("The path is clear. Your expedition continues.");
+ render();
+ if(state.lives===0){setStatus("Expedition failed. Start a new expedition to try again.");$("roll").disabled=true;}
+}
+function drawCard(){
+ const c=cards[Math.floor(Math.random()*cards.length)];
+ $("challenge").innerHTML=`<h3>${c[0]}</h3><p>${c[1]}</p>`;
+ if(c[2]==="move")state.pos=Math.max(0,Math.min(types.length-1,state.pos+c[3]));
+ if(c[2]==="relic")state.relics++;
+ if(c[2]==="life")state.lives=Math.max(0,state.lives+c[3]);
+ render();addLog("Card: "+c[0]);setStatus("Event card resolved.");
+}
+$("roll").addEventListener("click",()=>{
+ if(state.lives<=0||types[state.pos]==="goal"&&state.relics>=3)return;
+ const n=1+Math.floor(Math.random()*6);state.pos=Math.min(types.length-1,state.pos+n);
+ setStatus("You rolled "+n+". Move "+n+" spaces.");addLog("Rolled "+n+".");render();land();
+});
+$("draw").addEventListener("click",drawCard);
+$("save").addEventListener("click",()=>{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));setStatus("Expedition saved on this device.");});
+$("reset").addEventListener("click",()=>{state.pos=0;state.visited=[];activePuzzle=null;render();setStatus("You returned to the starting camp.");});
+$("newGame").addEventListener("click",newGame);
+function newGame(){state={pos:0,relics:0,lives:3,visited:[],mission:1};activePuzzle=null;$("roll").disabled=false;$("challenge").innerHTML="<h3>Expedition briefing</h3><p>Travel across the ancient valley. Solve visual and logic challenges, collect relics and reach the hidden chamber.</p>";$("answerFeedback").textContent="";$("log").innerHTML="<li>A new expedition begins.</li>";$("missionText").textContent="Mission 1 · Find the three seals";render();setStatus("Roll the die to begin your expedition.");}
+const saved=localStorage.getItem("forgottenWorldsSave");if(saved){try{state={...state,...JSON.parse(saved)};}catch(e){}}
+render();
+})();
+</script>
+</body>
+</html>
