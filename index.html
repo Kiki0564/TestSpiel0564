@@ -60,12 +60,12 @@ footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:#333;font-size:.
 <section class="panel">
  <div class="topbar">
   <div><p class="world-title" id="missionTitle">Mission 1: Das Tal der Pharaonen</p><div class="muted" id="missionText">Auftrag: Finde drei Relikte und erreiche den Tempel.</div></div>
-  <div class="stats"><span class="stat dice">Würfel: <b id="dieTop">–</b></span><span class="stat">Position: <b id="position">Start</b></span><span class="stat">Relikte: <b id="relics">0</b></span><span class="stat">Leben: <b id="lives">3</b></span></div>
+  <div class="stats"><button class="primary" id="roll">Würfeln 🎲</button><span class="stat dice">Würfel: <b id="dieTop">–</b></span><span class="stat">Position: <b id="position">Start</b></span><span class="stat">Relikte: <b id="relics">0</b></span><span class="stat">Leben: <b id="lives">3</b></span></div>
  </div>
  <div class="world-art" id="worldArt" aria-label="Illustration der aktuellen Welt"></div>
  <div class="picker"><strong>Deine Spielfigur:</strong><span id="piecePicker"></span></div>
  <p class="muted" id="moveHelp">Würfle – deine Spielfigur zieht automatisch. Nur das Zielfeld löst ein Ereignis aus.</p><div class="board" id="board" aria-label="Spielfeld"></div>
- <div class="actions"><button class="primary" id="roll">Würfeln 🎲</button><button id="draw">Ziehe eine Ereigniskarte ▤</button><button id="reset">Zum Start zurück</button></div>
+ <div class="actions"><button id="draw">Ziehe eine Ereigniskarte ▤</button><button id="reset">Zum Start zurück</button></div>
  <p class="feedback" id="dieResult" aria-live="polite">Letzter Würfelwurf: –</p>
  <p class="feedback" id="status" aria-live="polite">Wähle deine Spielfigur und würfle, um zu beginnen.</p>
 </section>
