@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Chroniken der vergessenen Welten</title>
+<style>
+:root{color-scheme:light;--ink:#111;--paper:#fff;--line:#111;--muted:#555}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+button,select{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:.65rem .85rem;min-height:44px}
+button:focus-visible,select:focus-visible{outline:3px solid #555;outline-offset:3px}
+button:disabled{opacity:.45}
+header{border-bottom:3px double var(--ink);padding:1rem;max-width:1100px;margin:auto}
+h1{font-size:clamp(1.35rem,4vw,2rem);margin:0}
+.sub{margin:.25rem 0 0;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
+.panel{border:2px solid var(--ink);border-radius:12px;padding:1rem}
+.topbar{display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.stats{display:flex;gap:.5rem;flex-wrap:wrap}
+.stat{border:1px solid var(--ink);border-radius:7px;padding:.35rem .6rem;font-weight:650}
+.world-title{font-size:1.25rem;font-weight:750;margin:0 0 .25rem}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:.9rem}
+.cell{min-height:67px;border:1.5px solid var(--ink);border-radius:7px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:.78rem;position:relative}
+.cell .symbol{font-size:1.35rem;line-height:1.1;font-weight:800}
+.cell.current{outline:4px double var(--ink);outline-offset:-5px;background:repeating-linear-gradient(135deg,#fff 0 5px,#ddd 5px 7px)}
+.cell.done{background:#eee}
+.cell .num{align-self:flex-start;font-size:.7rem;font-weight:700}
+.cell small{font-size:.68rem}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+.actions button{flex:1 1 125px}
+.primary{background:#111;color:#fff}
+.card{border:3px double var(--ink);padding:1rem;border-radius:10px;min-height:170px;background:repeating-linear-gradient(0deg,#fff 0 28px,#eee 29px 30px)}
+.card h3{margin:.1rem 0 .5rem;font-size:1.15rem}
+.card p{margin:.35rem 0}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.5rem;margin-top:.75rem}
+.options button{min-height:52px;font-weight:700}
+.feedback{font-weight:750;min-height:1.5em;margin-top:.65rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.muted{color:var(--muted)}
+#log{max-height:150px;overflow:auto;padding-left:1.25rem;margin:.5rem 0}
+footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:var(--muted);font-size:.85rem}
+@media(max-width:650px){.two{grid-template-columns:1fr}.board{grid-template-columns:repeat(5,minmax(0,1fr))}.cell{min-height:60px;font-size:.7rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar"><div><h1>Chroniken der vergessenen Welten</h1><p class="sub">Ein Abenteuer- und Mystery-Brettspiel in Schwarz-Weiß</p></div><button id="newGame">Neues Abenteuer</button></div>
+</header>
+<main>
+  <section class="panel">
+    <div class="topbar">
+      <div><p class="world-title" id="worldName">Tal der Pharaonen</p><div class="muted" id="missionText">Mission 1 · Finde die drei Siegel</div></div>
+      <div class="stats"><span class="stat">Feld: <b id="position">1</b>/30</span><span class="stat">Relikte: <b id="relics">0</b></span><span class="stat">Leben: <b id="lives">3</b></span></div>
+    </div>
+    <div class="board" id="board" aria-label="Spielfeld"></div>
+    <div class="actions">
+      <button class="primary" id="roll">Würfeln 🎲</button>
+      <button id="draw">Karte ziehen ▤</button>
+      <button id="save">Spiel speichern</button>
+      <button id="reset">Zurück zum Start</button>
+    </div>
+    <p class="feedback" id="status" aria-live="polite">Würfle, um dein Abenteuer zu beginnen.</p>
+  </section>
+  <div class="two">
+    <section class="panel">
+      <h2>Herausforderung</h2>
+      <div class="card" id="challenge"><h3>Dein Abenteuer beginnt</h3><p>Durchquere das uralte Tal. Löse Bilder- und Logikrätsel, sammle Relikte und erreiche die verborgene Kammer.</p><p class="muted">Keine Wort- oder Buchstabenrätsel. Für Schwarz-Weiß-Bildschirme geeignet.</p></div>
+      <div class="feedback" id="answerFeedback" aria-live="polite"></div>
+    </section>
+    <section class="panel">
+      <h2>Abenteuerchronik</h2>
+      <ul id="log"><li>Dein Abenteuer kann beginnen.</li></ul>
+      <p class="muted">Wenn du „Spiel speichern“ wählst, wird dein Fortschritt auf diesem Gerät gespeichert.</p>
+    </section>
+  </div>
+</main>
+<footer>Prototyp · Schwarz-Weiß-Oberfläche · Für den Offline-Betrieb vorbereitet · Alle Rätsel nutzen Zahlen, Formen, Positionen oder visuelle Logik.</footer>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const types = ["start","safe","puzzle","treasure","event","safe","puzzle","shortcut","treasure","safe","event","puzzle","safe","treasure","danger","safe","puzzle","treasure","event","safe","puzzle","safe","shortcut","treasure","danger","puzzle","safe","treasure","event","goal"];
+const symbols = {start:"⌂",safe:"○",puzzle:"◇",treasure:"◆",event:"?",shortcut:"↗",danger:"⚠",goal:"★"};
+const labels = {start:"Start",safe:"Weg",puzzle:"Rätsel",treasure:"Relikt",event:"Ereignis",shortcut:"Geheimgang",danger:"Falle",goal:"Tempel"};
+let state = {pos:0,relics:0,lives:3,visited:[],mission:1};
+let activePuzzle = null;
+const puzzleBank = [
+ {title:"Formenfolge",prompt:"Welche Form setzt die Reihe fort?",visual:"○　□　△　○　□　?",opts:["○","□","△"],answer:2,why:"Die Reihenfolge wiederholt Kreis, Quadrat, Dreieck."},
+ {title:"Zahlenfolge",prompt:"Welche Zahl fehlt?",visual:"2　　4　　8　　16　　?",opts:["18","24","32"],answer:2,why:"Jede Zahl wird verdoppelt."},
+ {title:"Gewichtslogik",prompt:"Ein Quadrat wiegt so viel wie zwei Kreise. Ein Quadrat und ein Kreis wiegen zusammen 9. Wie viel wiegt ein Kreis?",visual:"□ = ○ + ○　　　□ + ○ = 9",opts:["2","3","4"],answer:1,why:"Drei Kreise wiegen zusammen 9. Ein Kreis wiegt also 3."},
+ {title:"Das andere Feld",prompt:"Welches Feld unterscheidet sich von den anderen?",visual:"[●●]　[●●]　[●●]　[●○]",opts:["1","2","4"],answer:2,why:"Das vierte Feld enthält einen nicht ausgefüllten Kreis."},
+ {title:"Richtungswechsel",prompt:"Die Entdeckerin blickt nach Norden ↑. Sie dreht sich nach rechts und dann um. In welche Richtung blickt sie jetzt?",visual:"↑　→　↓　←",opts:["↑ Norden","→ Osten","← Westen"],answer:2,why:"Rechts von Norden ist Osten. Eine Drehung um 180 Grad führt nach Westen."},
+ {title:"Seiten zählen",prompt:"Wie viele Seiten haben drei einzelne Dreiecke zusammen?",visual:"△　△　△",opts:["6","9","12"],answer:1,why:"Jedes Dreieck hat 3 Seiten. 3 × 3 = 9."},
+ {title:"Punktfolge",prompt:"Wie viele Punkte kommen als Nächstes?",visual:"●　●●　●●●　?",opts:["●●","●●●●","●●●●●"],answer:1,why:"Bei jedem Schritt kommt ein Punkt hinzu."},
+ {title:"Weg berechnen",prompt:"Ein Weg führt 3 Schritte vor, 2 zurück und dann 4 vor. Wie weit bist du vom Start entfernt?",visual:"→→→　←←　→→→→",opts:["3","5","9"],answer:1,why:"3 − 2 + 4 = 5 Schritte."}
+];
+const cards = [
+ ["Alte Karte","Eine Steinkarte zeigt einen sicheren Weg. Gehe 2 Felder vor.","move",2],
+ ["Lockere Steine","Der Boden gerät ins Rutschen. Gehe 1 Feld zurück.","move",-1],
+ ["Versteckter Vorrat","Du entdeckst ein kleines Relikt.","relic",1],
+ ["Stiller Gang","Nichts versperrt dir den Weg. Behalte diese Karte.","none",0],
+ ["Alter Mechanismus","Eine verborgene Tür öffnet sich. Gehe 3 Felder vor.","move",3],
+ ["Staubwolke","Du verlierst kurz die Orientierung. Halte inne und sieh dich um.","none",0],
+ ["Lose Bodenplatte","Du löst eine Falle aus. Verliere ein Leben.","life",-1]
+];
+function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);}
+function render(){
+ $("position").textContent=state.pos+1;$("relics").textContent=state.relics;$("lives").textContent=state.lives;
+ $("board").innerHTML="";
+ types.forEach((type,i)=>{
+  const d=document.createElement("div");d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");
+  d.innerHTML=`<span class="num">${i+1}</span><span class="symbol">${symbols[type]}</span><small>${labels[type]}</small>`;
+  $("board").append(d);
+ });
+}
+function setStatus(t){$("status").textContent=t;}
+function showPuzzle(){
+ const p=puzzleBank[Math.floor(Math.random()*puzzleBank.length)];activePuzzle=p;
+ const box=$("challenge");box.innerHTML="";
+ const h=document.createElement("h3");h.textContent=p.title;box.append(h);
+ const q=document.createElement("p");q.textContent=p.prompt;box.append(q);
+ const v=document.createElement("p");v.style.fontSize="1.45rem";v.style.fontWeight="750";v.style.textAlign="center";v.textContent=p.visual;box.append(v);
+ const opts=document.createElement("div");opts.className="options";
+ p.opts.forEach((o,i)=>{const b=document.createElement("button");b.textContent=o;b.addEventListener("click",()=>answer(i));opts.append(b);});
+ box.append(opts);$("answerFeedback").textContent="";setStatus("Löse die Aufgabe, um ein Relikt zu erhalten.");
+}
+function answer(i){
+ if(!activePuzzle)return;
+ const correct=i===activePuzzle.answer;
+ $("answerFeedback").textContent=correct?"Richtig! Du hast den Hinweis gefunden und ein Relikt erhalten.":"Leider falsch. Die Erklärung steht unten.";
+ if(correct)state.relics++;else state.lives=Math.max(0,state.lives-1);
+ const explanation=document.createElement("p");explanation.textContent=activePuzzle.why;$("challenge").append(explanation);
+ activePuzzle=null;render();
+ if(state.lives===0){setStatus("Das Abenteuer ist gescheitert. Starte ein neues Abenteuer und versuche es erneut.");$("roll").disabled=true;}
+ else setStatus(correct?"Gut gemacht! Setze dein Abenteuer fort.":"Du hast ein Leben verloren. Setze dein Abenteuer fort, wenn du bereit bist.");
+}
+function land(){
+ const t=types[state.pos];state.visited.push(state.pos);
+ if(t==="puzzle")showPuzzle();
+ else if(t==="treasure"){state.relics++;setStatus("Hier war ein Relikt versteckt. Du hast es eingesammelt!");addLog("Relikt auf Feld "+(state.pos+1)+".");}
+ else if(t==="event")drawCard();
+ else if(t==="danger"){state.lives=Math.max(0,state.lives-1);setStatus("Eine Falle! Du hast ein Leben verloren.");}
+ else if(t==="shortcut"){state.pos=Math.min(types.length-1,state.pos+2);setStatus("Geheimgang! Gehe zwei Felder vor.");}
+ else if(t==="goal"){setStatus(state.relics>=3?"Die verborgene Kammer öffnet sich. Mission abgeschlossen!":"Die Kammer ist verschlossen. Finde mindestens 3 Relikte und kehre dann zum Tempel zurück.");if(state.relics>=3){addLog("MISSION ABGESCHLOSSEN – Die verborgene Kammer gehört dir!");$("missionText").textContent="Mission abgeschlossen · Das erste Siegel gehört dir";}}
+ else setStatus("Der Weg ist frei. Dein Abenteuer geht weiter.");
+ render();
+ if(state.lives===0){setStatus("Das Abenteuer ist gescheitert. Starte ein neues Abenteuer und versuche es erneut.");$("roll").disabled=true;}
+}
+function drawCard(){
+ const c=cards[Math.floor(Math.random()*cards.length)];
+ $("challenge").innerHTML=`<h3>${c[0]}</h3><p>${c[1]}</p>`;
+ if(c[2]==="move")state.pos=Math.max(0,Math.min(types.length-1,state.pos+c[3]));
+ if(c[2]==="relic")state.relics++;
+ if(c[2]==="life")state.lives=Math.max(0,state.lives+c[3]);
+ render();addLog("Karte: "+c[0]);setStatus("Ereigniskarte ausgeführt.");
+}
+$("roll").addEventListener("click",()=>{
+ if(state.lives<=0||types[state.pos]==="goal"&&state.relics>=3)return;
+ const n=1+Math.floor(Math.random()*6);state.pos=Math.min(types.length-1,state.pos+n);
+ setStatus("Du hast eine "+n+" gewürfelt. Gehe "+n+" Felder.");addLog("Gewürfelt: "+n+".");render();land();
+});
+$("draw").addEventListener("click",drawCard);
+$("save").addEventListener("click",()=>{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));setStatus("Dein Abenteuer wurde auf diesem Gerät gespeichert.");});
+$("reset").addEventListener("click",()=>{state.pos=0;state.visited=[];activePuzzle=null;render();setStatus("Du bist zum Startlager zurückgekehrt.");});
+$("newGame").addEventListener("click",newGame);
+function newGame(){state={pos:0,relics:0,lives:3,visited:[],mission:1};activePuzzle=null;$("roll").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Durchquere das uralte Tal. Löse Bilder- und Logikrätsel, sammle Relikte und erreiche die verborgene Kammer.</p>";$("answerFeedback").textContent="";$("log").innerHTML="<li>Ein neues Abenteuer beginnt.</li>";$("missionText").textContent="Mission 1 · Finde die drei Siegel";render();setStatus("Würfle, um dein Abenteuer zu beginnen.");}
+const saved=localStorage.getItem("forgottenWorldsSave");if(saved){try{state={...state,...JSON.parse(saved)};}catch(e){}}
+render();
+})();
+</script>
+</body>
+</html>
