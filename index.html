@@ -176,7 +176,7 @@ function drawCard(){
  const deck=cards.concat([[ "Verborgene Kammer","Du entdeckst einen geheimen Vorrat und erhältst ein Relikt.","relic",1 ],[ "Einstürzender Durchgang","Der Boden gibt nach. Du verlierst ein Leben.","life",-1 ],[ "Geheime Abkürzung","Ein verborgener Gang bringt dich 2 Felder weiter.","move",2 ],[ "Heilquelle","Eine verborgene Quelle schenkt dir ein Leben.","heal",1 ]]);const c=deck[cardBag.pop()];showCard(c);
  if(c[2]==="move"){const before=state.pos;state.pos=Math.max(0,Math.min(TRACK_LENGTH-1,state.pos+c[3]));setStatus("Die Karte bewegt deine Figur von Feld "+(before+1)+" auf Feld "+(state.pos+1)+".");if(state.pos!==before)land();}
  else if(c[2]==="relic"){state.relics++;setStatus("Du erhältst ein Relikt! Insgesamt: "+state.relics+".");}
- else if(c[2]==="life"){state.lives=Math.max(0,state.lives-1);setStatus("Du verlierst ein Leben. Verbleibend: "+state.lives+".");}
+ else if(c[2]==="life"){state.lives=Math.max(0,state.lives-1);setStatus("Du verlierst ein Leben. Verbleibend: "+state.lives+".");if(state.lives<=0)gameOver();}
  else if(c[2]==="heal"){state.lives=Math.min(5,state.lives+1);setStatus("Du erhältst ein Leben. Insgesamt: "+state.lives+".");}
  else if(c[2]==="skip"){setStatus("Du setzt deinen nächsten Zug aus.");}
  else setStatus("Ereigniskarte gelesen. Es gibt keine weitere Bewegung.");
