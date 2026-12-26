@@ -120,7 +120,7 @@ let puzzleSerial=0;
 const usedPuzzleIds=new Set();
 function makePuzzle(){
  const level=Math.min(5,1+Math.floor(state.mission/2)+Math.floor(state.relics/4));
- const id=++puzzleSerial, pick=Math.floor(Math.random()*8);
+ const id=++puzzleSerial;let pick=Math.floor(Math.random()*8);if(state.lastPuzzlePick===pick)pick=(pick+1+Math.floor(Math.random()*7))%8;state.lastPuzzlePick=pick;
  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
  let p;
  if(pick===0){
@@ -233,7 +233,7 @@ function land(){const t=types[state.pos];state.visited.push(state.pos);
  setStatus("Ereignisfeld! Ziehe eine Ereigniskarte.");
  $("challenge").innerHTML="<h3>Ereignisfeld</h3><p><strong>Ziehe eine Ereigniskarte.</strong></p><p>Tippe dazu auf „Ereigniskarte ziehen“.</p>";
 }else if(t==="danger"){state.lives=Math.max(0,state.lives-1);setStatus("FALLE! Du verlierst 1 Leben. Verbleibend: "+state.lives+".");$("challenge").innerHTML="<h3>Falle ausgelöst!</h3><p>Eine Bodenplatte gibt nach. Du verlierst ein Leben.</p><p>Verbleibende Leben: "+state.lives+"</p>";addLog("Falle auf Feld "+(state.pos+1)+": 1 Leben verloren.");}
- else if(t==="shortcut"){const old=state.pos;state.pos=Math.min(state.trackLength-1,state.pos+2);setStatus("Geheimgang: Du ziehst sofort 2 Felder vor (von "+(old+1)+" auf Feld "+(state.pos+1)+").");if(state.pos!==old)land();}
+ else if(t==="shortcut"){const delta=Math.random()<0.5?2:-2;const target=Math.max(0,Math.min(state.trackLength-1,state.pos+delta));$("challenge").innerHTML="";const h=document.createElement("h3");h.textContent="Geheimgang entdeckt!";const p=document.createElement("p");p.textContent=delta>0?"Der Gang führt nach vorne. Du kannst 2 Felder vorrücken.":"Der Gang ist tückisch und führt zurück. Du musst 2 Felder zurückgehen.";const b=document.createElement("button");b.type="button";b.textContent="Geheimgang benutzen";b.onclick=()=>{const old=state.pos;state.pos=target;setStatus("Geheimgang: "+(old===0?"Start":"Feld "+old)+" → "+(target===0?"Start":"Feld "+target)+".");addLog("Geheimgang: "+(delta>0?"2 Felder vor":"2 Felder zurück")+".");render();if(target!==old)land();else save();};$("challenge").append(h,p,b);setStatus("Geheimgang entdeckt. Die Bewegung erfolgt erst nach deiner Bestätigung.");}
  else if(t==="goal"){
  if(state.relics>=3){
    setStatus("Mission "+state.mission+" abgeschlossen! Der Tempel ist geöffnet.");
