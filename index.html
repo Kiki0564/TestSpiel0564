@@ -102,7 +102,6 @@ const cards=[
  ["Staubwolke","Du verlierst kurz die Orientierung. Diese Karte hat keine weitere Wirkung.","none",0],
  ["Lose Bodenplatte","Du löst eine Falle aus und verlierst ein Leben.","life",-1]
 ];
-let activePuzzle=null;
 let puzzleSerial=0;
 const usedPuzzleIds=new Set();
 function makePuzzle(){
@@ -171,7 +170,7 @@ function showPuzzle(){
  const opts=document.createElement("div");opts.className="options";
  p.opts.forEach((o,i)=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>answer(i);opts.append(b);});
  $("challenge").append(opts);
- const hintBtn=document.createElement("button");hintBtn.type="button";hintBtn.textContent="Tipp anzeigen";hintBtn.style.marginTop=".7rem";hintBtn.onclick=()=>showHint();$("challenge").append(hintBtn);
+ const hintBtn=document.createElement("button");hintBtn.type="button";hintBtn.id="hintButton";hintBtn.textContent="Tipp anzeigen";hintBtn.style.marginTop=".7rem";hintBtn.onclick=()=>showHint();$("challenge").append(hintBtn);
  const hintBox=document.createElement("div");hintBox.className="hintbox";hintBox.id="hintBox";hintBox.hidden=true;$("challenge").append(hintBox);
  $("answerFeedback").textContent="";setStatus("Löse die Aufgabe. Wenn du nicht weiterkommst, kannst du einen Tipp anfordern.");
  save();
@@ -183,7 +182,7 @@ function showHint(){
  if(shown>=activePuzzle.hints.length){box.hidden=false;box.innerHTML="<strong>Letzter Hinweis</strong>"+activePuzzle.hints[activePuzzle.hints.length-1];return;}
  box.hidden=false;box.dataset.shown=String(shown+1);
  const h=document.createElement("strong");h.textContent="Hinweis "+(shown+1)+" von 3";box.innerHTML="";box.append(h,document.createTextNode(activePuzzle.hints[shown]));
- const btn=$("challenge").querySelector("button");if(btn)btn.textContent=shown===2?"Hinweis erneut anzeigen":"Nächsten Hinweis anzeigen";
+ const btn=$("hintButton");if(btn)btn.textContent=shown===2?"Hinweis erneut anzeigen":"Nächsten Hinweis anzeigen";
 }
 function answer(i){
  if(!activePuzzle)return;
