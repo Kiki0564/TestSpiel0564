@@ -92,7 +92,7 @@ const makeTrack=(mission,gameSeed)=>{const length=trackLengthFor(mission,gameSee
 let types;
 const symbols={start:"⌂",safe:"○",puzzle:"◇",treasure:"◆",event:"?",shortcut:"↗",danger:"⚠",goal:"★"};
 const labels={start:"Start",safe:"Weg",puzzle:"Rätsel",treasure:"Relikt",event:"Ereignis – Karte ziehen",shortcut:"Geheimgang",danger:"Falle",goal:"Tempel"};
-const pieces=["♙","➶","⚔","✦","⬟","⌖"];
+const pieces=["⌕","➶","⚔","✧","⬟","⌖"];
 const pieceNames=["Forscher","Bogenschütze","Ritter","Magier","Schatzsucher","Spurenleser"];
 let state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:0,puzzleSerial:0,gameSeed:freshSeed(),trackLength:0,types:[],lastDie:"–"};
 state.trackLength=trackLengthFor(1,state.gameSeed);state.types=makeTrack(1,state.gameSeed);
