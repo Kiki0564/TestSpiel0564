@@ -20,12 +20,12 @@ main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
 .stat{border:1px solid var(--ink);border-radius:7px;padding:.35rem .6rem;font-weight:650;background:#fff}
 .world-title{font-size:1.25rem;font-weight:750;margin:0 0 .25rem}
 .board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:.9rem}
-.cell{min-height:58px;border:1.5px solid var(--ink);border-radius:7px;padding:5px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:.78rem;position:relative}
+.cell{min-height:58px;overflow:hidden;border:1.5px solid var(--ink);border-radius:7px;padding:5px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:.78rem;position:relative}
 .cell .symbol{font-size:1.1rem;line-height:1.1;font-weight:800}
 .cell.current{outline:4px double var(--ink);outline-offset:-5px;background:repeating-linear-gradient(135deg,#fff 0 5px,#ccc 5px 7px)}
 .cell.done{background:#eee}
 .cell .num{align-self:flex-start;font-size:.7rem;font-weight:700}
-.cell small{font-size:.68rem}
+.cell small{font-size:.62rem;line-height:1.15;overflow-wrap:anywhere}
 .piece{font-size:1.3rem;line-height:1}
 .actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
 button,select{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:.65rem .85rem;min-height:48px}
@@ -50,7 +50,7 @@ button:disabled{opacity:.45}
 .world-art{border:2px solid #111;border-radius:10px;margin-top:.8rem;padding:.7rem;background:#fff}
 .world-art svg{display:block;width:100%;height:auto;max-height:170px}
 footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:#333;font-size:.85rem}
-@media(max-width:650px){.two{grid-template-columns:1fr}.board{grid-template-columns:repeat(6,minmax(0,1fr))}.cell{min-height:54px;font-size:.66rem;padding:3px}.cell .symbol{font-size:1rem}.cell small{font-size:.58rem}}
+@media(max-width:650px){.two{grid-template-columns:1fr}.board{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cell{min-height:58px;font-size:.68rem;padding:3px}.cell .symbol{font-size:1rem}.cell small{font-size:.58rem;line-height:1.05}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -133,11 +133,12 @@ function makePuzzle(){
    p={kind:"Spiegelprüfung",prompt:"Welche Anzahl von Punkten muss auf der anderen Seite liegen, damit beide Seiten gleich sind?",visual:"LINKS: "+ "● ".repeat(n)+"　　 RECHTS: ● ●　?",opts:[String(n-1),String(n-2),String(n)],answer:0,why:"Links liegen "+n+" Punkte, rechts bereits zwei. Es fehlen "+(n-2)+".",hints:["Zähle zuerst die Punkte auf der linken Seite.","Rechts sind bereits zwei Punkte vorhanden.","Ziehe die zwei vorhandenen Punkte von der linken Anzahl ab." ]};
    p.opts=[String(n-2),String(n-1),String(n)];p.answer=0;
  } else if(pick===3){
-   const code=Array.from({length:3},()=>1+Math.floor(Math.random()*4));
+   const digits=[1,2,3,4].sort(()=>Math.random()-.5).slice(0,3);
+   const code=digits.slice().sort(()=>Math.random()-.5);
    const correct=code.join(" – ");
-   const wrong1=[code[1],code[0],code[2]].join(" – ");
-   const wrong2=[code[2],code[1],code[0]].join(" – ");
-   p={kind:"Zahlenschloss",prompt:"Das Tempelschloss öffnet sich nur mit der richtigen Reihenfolge. Welche Kombination stimmt?",visual:"Hinweis: Die drei Ziffern sind "+code.slice().sort((a,b)=>a-b).join(", ")+" . Die Reihenfolge ist entscheidend.",opts:[correct,wrong1,wrong2],answer:0,why:"Die richtige Kombination ist "+correct+".",hints:["Jede der drei Ziffern wird genau einmal verwendet.","Die Schlosswalzen müssen in der vorgegebenen Reihenfolge stehen.","Die richtige Reihenfolge lautet "+correct+"." ]};
+   const permutations=[[code[1],code[0],code[2]],[code[0],code[2],code[1]],[code[2],code[1],code[0]]].map(a=>a.join(" – "));
+   const choices=[correct,...permutations].sort(()=>Math.random()-.5).slice(0,3);
+   p={kind:"Zahlenschloss",prompt:"Das Tempelschloss öffnet sich nur mit der richtigen Reihenfolge. Welche Kombination stimmt?",visual:"Die drei Ziffern sind: "+digits.slice().sort((a,b)=>a-b).join(", ")+" . Jede kommt genau einmal vor.",opts:choices,answer:choices.indexOf(correct),why:"Die richtige Kombination ist "+correct+".",hints:["Jede der drei Ziffern wird genau einmal verwendet.","Achte darauf, dass keine Ziffer fehlt oder doppelt vorkommt.","Die richtige Reihenfolge lautet "+correct+"." ]};
  } else if(pick===4){
    const key=1+Math.floor(Math.random()*3);
    p={kind:"Schlüsselprüfung",prompt:"Welcher Schlüssel passt in das Schloss?",visual:"Schlossprofil: "+("▮ ".repeat(key))+"　　Schlüssel müssen dieselbe Anzahl Kerben haben.",opts:["Schlüssel A: "+key+" Kerben","Schlüssel B: "+(key+1)+" Kerben","Schlüssel C: "+(key+2)+" Kerben"],answer:0,why:"Nur Schlüssel A hat genau "+key+" Kerben und passt zum Schloss.",hints:["Vergleiche die Anzahl der Kerben.","Das Schlossprofil hat "+key+" Stufen.","Wähle den Schlüssel mit "+key+" Kerben."]};
@@ -153,7 +154,7 @@ function save(){state.puzzleSerial=puzzleSerial;state.types=types;try{localStora
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;}
 function render(){
- $("position").textContent=state.pos+1;$("position").parentElement.innerHTML="Feld: <b id=\"position\">"+(state.pos+1)+"</b>/"+TRACK_LENGTH;$("relics").textContent=state.relics;$("lives").textContent=state.lives;$("dieTop").textContent=state.lastDie||"–";
+ $("position").textContent=state.pos+1;$("position").parentElement.innerHTML="Feld: <b id=\"position\">"+(state.pos+1)+"</b>/"+TRACK_LENGTH;$("relics").textContent=state.relics;$("lives").textContent=state.lives;$("dieTop").textContent=state.lastDie?["","⚀","⚁","⚂","⚃","⚄","⚅"][state.lastDie]: "–";
  $("board").innerHTML="";
  types.forEach((type,i)=>{const d=document.createElement("div");d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");
  d.innerHTML=`<span class="num">${i+1}</span><span class="symbol">${symbols[type]}</span><small>${labels[type]}</small>`;
@@ -229,7 +230,7 @@ function land(){const t=types[state.pos];state.visited.push(state.pos);
 }
  else setStatus("Der Weg ist frei. Würfle für deinen nächsten Zug.");
  render();save();if(state.lives<=0){setStatus("Keine Leben mehr. Starte ein neues Abenteuer.");$("roll").disabled=true;}}
-$("roll").onclick=()=>{if(state.lives<=0)return;const n=1+Math.floor(Math.random()*6),old=state.pos;state.lastDie=n;$("dieTop").textContent=n;$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen";state.pos=Math.min(TRACK_LENGTH-1,state.pos+n);setStatus("Du hast eine "+n+" gewürfelt und ziehst von Feld "+(old+1)+" auf Feld "+(state.pos+1)+".");addLog("Würfel: "+n+".");render();land();};
+$("roll").onclick=()=>{if(state.lives<=0)return;const n=1+Math.floor(Math.random()*6),old=state.pos;state.lastDie=n;$("dieTop").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][n];$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen";state.pos=Math.min(TRACK_LENGTH-1,state.pos+n);setStatus("Du hast eine "+n+" gewürfelt und ziehst von Feld "+(old+1)+" auf Feld "+(state.pos+1)+".");addLog("Würfel: "+n+".");render();land();};
 $("draw").onclick=drawCard;
 $("reset").onclick=()=>{state.pos=0;state.visited=[];activePuzzle=null;$("challenge").innerHTML="<h3>Zurück am Start</h3><p>Deine gesammelten Relikte und Leben bleiben erhalten.</p>";render();save();setStatus("Deine Figur steht wieder auf dem Startfeld.");};
 $("newGame").onclick=()=>{if(!confirm("Ein neues Abenteuer beginnen? Der bisherige Spielstand wird ersetzt."))return;state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:state.piece,puzzleSerial:0,types:makeTrack(1),lastDie:"–"};types=state.types;puzzleSerial=0;activePuzzle=null;$("roll").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Durchquere das uralte Tal, sammle drei Relikte und erreiche den Tempel.</p>";$("log").innerHTML="<li>Ein neues Abenteuer beginnt.</li>";$("answerFeedback").textContent="";$("dieResult").textContent="Letzter Würfelwurf: –";render();save();setStatus("Wähle deine Figur und würfle.");};
