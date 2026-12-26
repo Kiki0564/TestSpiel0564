@@ -220,13 +220,32 @@ function showHint(){
 function answer(i){
  if(!activePuzzle||activePuzzle.answered)return;
  const p=activePuzzle,ok=i===p.answer;p.answered=true;
- if(ok)state.relics++;else state.lives=Math.max(0,state.lives-1);
  state.movesLeft=0;
- $("answerFeedback").textContent=ok?"Richtig! Du erhältst ein Relikt.":"Leider falsch. Du verlierst ein Leben.";
+ let outcome="",moved=false;
+ const moveBy=n=>{const before=state.pos;state.pos=Math.max(0,Math.min(types.length-1,state.pos+n));moved=state.pos!==before;return state.pos-before;};
+ if(ok){
+  const roll=Math.random();
+  if(roll<0.38){state.relics++;outcome="Belohnung: Du findest ein Relikt!";}
+  else if(roll<0.63){state.lives=Math.min(5,state.lives+1);outcome="Belohnung: Du erhältst ein zusätzliches Leben. Leben: "+state.lives+".";}
+  else if(roll<0.88){const n=moveBy(1+Math.floor(Math.random()*3));outcome=n>0?"Belohnung: Ein geheimer Durchgang bringt dich "+n+" Feld(er) vorwärts – auf Feld "+state.pos+".":"Belohnung: Der Weg ist frei, aber du bist bereits am Ende des Pfades.";}
+  else outcome="Belohnung: Du hast das Rätsel ohne weitere Gefahr gemeistert. Du darfst stehen bleiben.";
+ }else{
+  const roll=Math.random();
+  if(roll<0.48){state.lives=Math.max(0,state.lives-1);outcome="Folge: Du verlierst ein Leben. Verbleibend: "+state.lives+".";}
+  else if(roll<0.73){const n=moveBy(-(1+Math.floor(Math.random()*2)));outcome=n<0?"Folge: Eine Falle wirft dich "+Math.abs(n)+" Feld(er) zurück – auf Feld "+state.pos+".":"Folge: Du wirst zurückgeworfen, bleibst aber am Start.";}
+  else if(roll<0.90&&state.relics>0){state.relics--;outcome="Folge: Du verlierst ein Relikt.";}
+  else outcome="Glück gehabt: Diesmal bleibt deine falsche Antwort ohne zusätzlichen Verlust.";
+ }
+ $("answerFeedback").textContent=(ok?"Richtig gelöst! ":"Nicht richtig. ")+outcome;
  const e=document.createElement("p");e.textContent="Erklärung: "+p.why;$("challenge").append(e);
  const buttons=$("challenge").querySelectorAll(".options button");buttons.forEach(b=>b.disabled=true);
- const done=document.createElement("p");done.textContent="Du bleibst auf diesem Feld. Es gibt keine automatische Zusatzbewegung.";done.style.fontWeight="700";$("challenge").append(done);
- const next=document.createElement("button");next.type="button";next.textContent="Weiter – nächster Zug";next.onclick=()=>{activePuzzle=null;$("answerFeedback").textContent="";$("challenge").innerHTML="<h3>Rätsel abgeschlossen</h3><p>Du stehst weiterhin auf Feld "+state.pos+". Würfle, wenn du bereit bist.</p>";$("dieResult").textContent="Rätsel abgeschlossen. Du kannst jetzt neu würfeln.";setStatus("Rätsel abgeschlossen. Du bleibst auf Feld "+state.pos+". Der nächste Zug beginnt mit einem neuen Würfelwurf.");render();save();};$("challenge").append(next);
+ const done=document.createElement("p");done.textContent=outcome;done.style.fontWeight="700";$("challenge").append(done);
+ const next=document.createElement("button");next.type="button";next.textContent=moved?"Weiter – Zielfeld auswerten":"Weiter – nächster Zug";next.onclick=()=>{
+  activePuzzle=null;$("answerFeedback").textContent="";
+  if(moved){$("challenge").innerHTML="<h3>Neue Position</h3><p>Deine Figur steht jetzt auf Feld "+state.pos+". Das Feld wird ausgewertet.</p>";render();land();}
+  else{$("challenge").innerHTML="<h3>Rätsel abgeschlossen</h3><p>Du stehst weiterhin auf Feld "+state.pos+". Würfle, wenn du bereit bist.</p>";$("dieResult").textContent="Rätsel abgeschlossen. Du kannst jetzt neu würfeln.";setStatus("Rätsel abgeschlossen. Der nächste Zug beginnt mit einem neuen Würfelwurf.");render();save();}
+ };
+ $("challenge").append(next);
  render();if(state.lives<=0)gameOver();else save();
 }
 function gameOver(){state.lives=0;$("roll").disabled=true;$("draw").disabled=true;$("challenge").innerHTML="<h3>Abenteuer gescheitert</h3><p>Du hast keine Leben mehr. Mission "+state.mission+" ist fehlgeschlagen.</p><p>Du musst diese Mission von vorne beginnen. Position, Relikte und Fortschritt dieser Mission werden zurückgesetzt.</p><button id='retryMission' type='button'>Mission neu starten</button>";$("retryMission").onclick=()=>restartMission();setStatus("Keine Leben mehr – Mission fehlgeschlagen.");save();}
