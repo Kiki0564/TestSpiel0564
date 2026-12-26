@@ -172,13 +172,13 @@ function setStatus(t){$("status").textContent=t;$("answerFeedback").textContent=
 function boardCell(i,cols,rows,mission){
  const row=Math.floor(i/cols),offset=i%cols;let col=(row%2===0)?offset:cols-1-offset;
  let x=col,y=row;
- if(mission===2){x=row;y=(col%2===0)?offset:rows-1-offset;}
- else if(mission===3){x=cols-1-col;y=row;}
- else if(mission===4){x=col;y=rows-1-row;}
- else if(mission===5){x=cols-1-col;y=rows-1-row;}
- else if(mission===6){x=row;y=rows-1-col;}
- else if(mission===7){x=cols-1-row;y=col;}
- else if(mission===8){x=col;y=row; if(row%2===1)x=Math.max(0,Math.min(cols-1,x-1));}
+ if(mission===2)x=cols-1-col;
+ else if(mission===3)y=rows-1-row;
+ else if(mission===4){x=cols-1-col;y=rows-1-row;}
+ else if(mission===5)x=(col+Math.floor(cols/2))%cols;
+ else if(mission===6)x=(row%2===0)?col:cols-1-col;
+ else if(mission===7)y=(row+Math.floor(rows/2))%rows;
+ else if(mission===8)x=(col+row)%cols;
  return {x,y};
 }
 function render(){
