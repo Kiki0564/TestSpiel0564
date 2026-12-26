@@ -166,9 +166,6 @@ function makePuzzle(){
   const pairs=[["◐","◑"],["◒","◓"],["◖","◗"],["◕","◔"]],idx=Math.floor(Math.random()*pairs.length),pair=pairs[idx],answer=pair[1],opts=shuffle([answer,...pairs.filter((_,i)=>i!==idx).map(q=>q[1])]);
   p={kind:"Spiegelachse",prompt:"Welches Zeichen ist das Spiegelbild des linken Symbols?",visual:"Spiegelachse: │\nLinks: "+pair[0]+"　　 Rechts: ?",opts,answer:opts.indexOf(answer),why:"Das rechte Zeichen ist das gespiegelte Gegenstück: "+answer+".",hints:["Achte darauf, welche Seite dunkel ist.","Bei der Spiegelung tauschen links und rechts.","Das gespiegelte Zeichen ist "+answer+"."]};
  }
-  const opts=shuffle([answer,answer+1,Math.max(1,answer-1),start+steps+2]);
-  p={kind:"Wegplanung",prompt:"Eine Spielfigur geht auf jedem Schritt ein Feld weiter. Auf welchem Feld landet sie?",visual:"Startfeld: "+start+"\nSchritte: "+steps+"　"+path.slice(0,steps).join(" "),opts:opts.map(String),answer:opts.indexOf(answer),why:"Vom Feld "+start+" aus "+steps+" Schritte weiter ergibt Feld "+answer+".",hints:["Der Start zählt als Ausgangspunkt.","Jeder Pfeil bedeutet genau einen Schritt.","Addiere die Schritte zum Startfeld."]};
- }
  p.id="raetsel-"+id;p.level=level;return p;
 }
 const missionNames=["Das Tal der Pharaonen","Der Dschungel der verlorenen Pfade","Die Festung der Schatten","Die versunkene Stadt","Der Berg aus Eis","Die Stadt aus Gold","Das Reich unter der Erde","Das Tor der Ewigkeit"];
