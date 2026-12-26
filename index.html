@@ -119,38 +119,47 @@ let cardBag=[];
 let puzzleSerial=0;
 const usedPuzzleIds=new Set();
 function makePuzzle(){
- const level=Math.min(5,1+Math.floor(state.mission/2)+Math.floor(state.relics/5));
- const seed=++puzzleSerial;
- const pick=Math.floor(Math.random()*6);
+ const level=Math.min(5,1+Math.floor(state.mission/2)+Math.floor(state.relics/4));
+ const id=++puzzleSerial, pick=Math.floor(Math.random()*8);
+ const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
  let p;
  if(pick===0){
-   const a=2+Math.floor(Math.random()*5),mul=2+Math.floor(Math.random()*2);
-   const seq=[a,a*mul,a*mul*mul];
-   p={kind:"Zahlenfolge",prompt:"Welche Zahl setzt die Folge fort?",visual:seq.join("　　")+"　　?",opts:[String(seq[2]*mul),String(seq[2]+mul),String(seq[2]*2+1)],answer:0,why:"Jede Zahl wird mit "+mul+" multipliziert.",hints:["Vergleiche, wie sich die Zahlen von Schritt zu Schritt verändern.","Prüfe, ob immer derselbe Faktor verwendet wird.","Die nächste Zahl ist "+seq[2]+" × "+mul+"." ]};
- } else if(pick===1){
-   const forms=["○","△","□","◇"],a=Math.floor(Math.random()*4),b=(a+1)%4,c=(a+2)%4;
-   p={kind:"Formenfolge",prompt:"Welche Form kommt als Nächstes?",visual:[forms[a],forms[b],forms[c],forms[a],forms[b],"?"].join("　"),opts:[forms[a],forms[b],forms[c]],answer:2,why:"Die Folge wiederholt drei Formen in derselben Reihenfolge.",hints:["Suche den kleinsten Abschnitt, der sich wiederholt.","Die ersten drei Formen bilden ein Muster.","Nach der zweiten Form folgt wieder die dritte Form des Musters."]};
- } else if(pick===2){
-   const n=3+Math.floor(Math.random()*5);
-   p={kind:"Spiegelprüfung",prompt:"Welche Anzahl von Punkten muss auf der anderen Seite liegen, damit beide Seiten gleich sind?",visual:"LINKS: "+ "● ".repeat(n)+"　　 RECHTS: ● ●　?",opts:[String(n-1),String(n-2),String(n)],answer:0,why:"Links liegen "+n+" Punkte, rechts bereits zwei. Es fehlen "+(n-2)+".",hints:["Zähle zuerst die Punkte auf der linken Seite.","Rechts sind bereits zwei Punkte vorhanden.","Ziehe die zwei vorhandenen Punkte von der linken Anzahl ab." ]};
-   p.opts=[String(n-2),String(n-1),String(n)];p.answer=0;
- } else if(pick===3){
-   const digits=[1,2,3,4].sort(()=>Math.random()-.5).slice(0,3);
-   const code=digits.slice().sort(()=>Math.random()-.5);
-   const correct=code.join(" – ");
-   const permutations=[[code[1],code[0],code[2]],[code[0],code[2],code[1]],[code[2],code[1],code[0]]].map(a=>a.join(" – "));
-   const choices=[correct,...permutations].sort(()=>Math.random()-.5).slice(0,3);
-   p={kind:"Zahlenschloss",prompt:"Das Tempelschloss öffnet sich nur mit der richtigen Reihenfolge. Welche Kombination stimmt?",visual:"Die drei Ziffern sind: "+digits.slice().sort((a,b)=>a-b).join(", ")+" . Jede kommt genau einmal vor.",opts:choices,answer:choices.indexOf(correct),why:"Die richtige Kombination ist "+correct+".",hints:["Jede der drei Ziffern wird genau einmal verwendet.","Achte darauf, dass keine Ziffer fehlt oder doppelt vorkommt.","Die richtige Reihenfolge lautet "+correct+"." ]};
- } else if(pick===4){
-   const key=1+Math.floor(Math.random()*3);
-   p={kind:"Schlüsselprüfung",prompt:"Welcher Schlüssel passt in das Schloss?",visual:"Schlossprofil: "+("▮ ".repeat(key))+"　　Schlüssel müssen dieselbe Anzahl Kerben haben.",opts:["Schlüssel A: "+key+" Kerben","Schlüssel B: "+(key+1)+" Kerben","Schlüssel C: "+(key+2)+" Kerben"],answer:0,why:"Nur Schlüssel A hat genau "+key+" Kerben und passt zum Schloss.",hints:["Vergleiche die Anzahl der Kerben.","Das Schlossprofil hat "+key+" Stufen.","Wähle den Schlüssel mit "+key+" Kerben."]};
- } else {
-   const steps=level+2, correct=steps*2;
-   p={kind:"Mechanisches Tor",prompt:"Zwei Zahnräder bewegen gemeinsam das Tor. Wie viele Zähne werden insgesamt weitergedreht?",visual:"Kleines Rad: "+steps+" Zähne　× 2 Umdrehungen",opts:[String(correct),String(correct+2),String(steps+2)],answer:0,why:steps+" × 2 = "+correct+".",hints:["Eine Umdrehung bewegt "+steps+" Zähne.","Das Rad dreht sich zweimal.","Verdopple "+steps+"." ]};
+  const step=2+Math.floor(Math.random()*5),start=3+Math.floor(Math.random()*8),seq=[start,start+step,start+2*step];
+  const answer=start+3*step,opts=shuffle([answer,answer+step,answer-step,answer+2]);
+  p={kind:"Zahlenmuster",prompt:"Welche Zahl setzt die Reihe fort?",visual:seq.join("　→　")+"　→　?",opts:opts.map(String),answer:opts.indexOf(answer),why:"Die Reihe wächst jedes Mal um "+step+".",hints:["Vergleiche die Abstände zwischen den Zahlen.","Der Abstand bleibt gleich.","Addiere "+step+" zur letzten Zahl."]};
+ }else if(pick===1){
+  const forms=["○","△","□","◇"],a=Math.floor(Math.random()*4),seq=[0,1,2,0,1];
+  const shown=seq.map(n=>forms[(a+n)%4]);
+  const answer=forms[(a+2)%4],opts=shuffle([answer,forms[a],forms[(a+1)%4],forms[(a+3)%4]]);
+  p={kind:"Formenrhythmus",prompt:"Welche Form folgt im wiederkehrenden Muster?",visual:shown.join("　　")+"　　?",opts,answer:opts.indexOf(answer),why:"Das Muster wiederholt vier Formen in derselben Reihenfolge.",hints:["Suche den Abschnitt, der sich wiederholt.","Die Folge beginnt nach vier Formen wieder von vorn.","Nach Kreis, Dreieck und Quadrat kommt die vierte Form."]};
+ }else if(pick===2){
+  const left=6+Math.floor(Math.random()*7),right=1+Math.floor(Math.random()*4),missing=left-right;
+  const opts=shuffle([missing,missing+1,Math.max(1,missing-1),left]);
+  p={kind:"Waagenprüfung",prompt:"Die Waage ist im Gleichgewicht. Wie viele Steine fehlen rechts?",visual:"LINKS　● ".repeat(0)+"LINKS: "+"● ".repeat(left)+"\nRECHTS: "+"● ".repeat(right)+" + ?",opts:opts.map(String),answer:opts.indexOf(missing),why:"Rechts fehlen "+left+" − "+right+" = "+missing+" Steine.",hints:["Beide Seiten müssen gleich viele Steine haben.","Zähle die Steine auf beiden Seiten.","Ziehe die rechte vorhandene Anzahl von der linken ab."]};
+ }else if(pick===3){
+  const digits=shuffle([1,2,3,4,5]).slice(0,3),target=shuffle(digits),[x,y,z]=target;
+  const perms=[[x,y,z],[x,z,y],[y,x,z],[y,z,x],[z,x,y],[z,y,x]];
+  const wrong=shuffle(perms.filter(q=>q.join("")!==target.join(""))).slice(0,3);
+  const choices=shuffle([target,...wrong]),opts=choices.map(q=>q.join(" – "));
+  const clues=["Die "+x+" steht an erster Stelle.","Die "+y+" steht zwischen den beiden anderen Ziffern."];
+  p={kind:"Logikschloss",prompt:"Finde die einzige Reihenfolge, die beide Hinweise erfüllt.",visual:"Ziffern: "+digits.join(" · ")+"\nHinweis 1: "+clues[0]+"\nHinweis 2: "+clues[1],opts,answer:opts.indexOf(target.join(" – ")),why:"Nur "+target.join(" – ")+" erfüllt beide Hinweise: "+clues.join(" ") ,hints:["Beginne mit der Ziffer, deren Platz festgelegt ist.","Die mittlere Ziffer ist ebenfalls eindeutig festgelegt.","Die Reihenfolge lautet "+target.join(" – ")+"."]};
+ }else if(pick===4){
+  const n=2+Math.floor(Math.random()*5),turns=2+Math.floor(Math.random()*3),answer=n*turns;
+  const opts=shuffle([answer,answer+n,answer-n,answer+2]);
+  p={kind:"Zahnradwerk",prompt:"Ein Zahnrad bewegt pro Umdrehung gleich viele Zähne. Wie viele sind es insgesamt?",visual:"Eine Umdrehung: "+n+" Zähne\nUmdrehungen: "+turns,opts:opts.map(String),answer:opts.indexOf(answer),why:n+" × "+turns+" = "+answer+" Zähne.",hints:["Jede Umdrehung zählt gleich viel.","Addiere die Zähne für jede Umdrehung.","Multipliziere "+n+" mit "+turns+"."]};
+ }else if(pick===5){
+  const n=3+Math.floor(Math.random()*5),shown="● ".repeat(n);
+  const opts=shuffle([n,n+1,n-1,n+2]);
+  p={kind:"Spiegelbild",prompt:"Wie viele Punkte müssen auf der leeren Seite liegen, damit beide Seiten gleich sind?",visual:"LINKS: "+shown+"\nRECHTS: ?",opts:opts.map(String),answer:opts.indexOf(n),why:"Ein Spiegelbild hat auf beiden Seiten "+n+" Punkte.",hints:["Ein Spiegelbild hat gleich viele Punkte.","Zähle die Punkte auf der linken Seite.","Übertrage dieselbe Anzahl nach rechts."]};
+ }else if(pick===6){
+  const n=2+Math.floor(Math.random()*5),answer=n*n,opts=shuffle([answer,answer+n,answer-n,answer+2]);
+  p={kind:"Quadratfeld",prompt:"Wie viele kleine Felder enthält das vollständige Quadrat?",visual:n+" Reihen × "+n+" Spalten",opts:opts.map(String),answer:opts.indexOf(answer),why:n+" × "+n+" = "+answer+" kleine Felder.",hints:["Jede Reihe hat gleich viele Felder.","Zähle die Reihen und Spalten.","Multipliziere die Reihen mit den Spalten."]};
+ }else{
+  const path=shuffle(["↑","→","↓","←"]),start=1+Math.floor(Math.random()*4),steps=2+Math.floor(Math.random()*4),answer=start+steps;
+  const opts=shuffle([answer,answer+1,Math.max(1,answer-1),start+steps+2]);
+  p={kind:"Wegplanung",prompt:"Eine Spielfigur geht auf jedem Schritt ein Feld weiter. Auf welchem Feld landet sie?",visual:"Startfeld: "+start+"\nSchritte: "+steps+"　"+path.slice(0,steps).join(" "),opts:opts.map(String),answer:opts.indexOf(answer),why:"Vom Feld "+start+" aus "+steps+" Schritte weiter ergibt Feld "+answer+".",hints:["Der Start zählt als Ausgangspunkt.","Jeder Pfeil bedeutet genau einen Schritt.","Addiere die Schritte zum Startfeld."]};
  }
- p.id="raetsel-"+seed+"-"+Math.floor(Math.random()*1000000);
- p.level=level;
- return p;
+ p.id="raetsel-"+id;p.level=level;return p;
 }
 const missionNames=["Das Tal der Pharaonen","Der Dschungel der verlorenen Pfade","Die Festung der Schatten","Die versunkene Stadt","Der Berg aus Eis","Die Stadt aus Gold","Das Reich unter der Erde","Das Tor der Ewigkeit"];
 const missionBriefs=["Finde drei Relikte und öffne das Grab des Pharaos.","Finde drei Relikte und entkomme dem lebenden Labyrinth.","Finde drei Relikte und durchbrich die Schattenfestung.","Finde drei Relikte und aktiviere das versunkene Tor.","Finde drei Relikte und erreiche den Gipfeltempel.","Finde drei Relikte und öffne die goldene Schatzkammer.","Finde drei Relikte und entkomme dem unterirdischen Reich.","Finde drei Relikte und erreiche das Tor der Ewigkeit."];
@@ -176,7 +185,7 @@ function showCard(c){
 function drawCard(){
  if(cardBag.length===0){const deck=cards.concat([[ "Verborgene Kammer","Du entdeckst einen geheimen Vorrat und erhältst ein Relikt.","relic",1 ],[ "Einstürzender Durchgang","Der Boden gibt nach. Du verlierst ein Leben.","life",-1 ],[ "Geheime Abkürzung","Ein verborgener Gang bringt dich 2 Felder weiter.","move",2 ],[ "Heilquelle","Eine verborgene Quelle schenkt dir ein Leben.","heal",1 ]]);cardBag=deck.map((_,i)=>i);for(let i=cardBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cardBag[i],cardBag[j]]=[cardBag[j],cardBag[i]];}}
  const deck=cards.concat([[ "Verborgene Kammer","Du entdeckst einen geheimen Vorrat und erhältst ein Relikt.","relic",1 ],[ "Einstürzender Durchgang","Der Boden gibt nach. Du verlierst ein Leben.","life",-1 ],[ "Geheime Abkürzung","Ein verborgener Gang bringt dich 2 Felder weiter.","move",2 ],[ "Heilquelle","Eine verborgene Quelle schenkt dir ein Leben.","heal",1 ]]);const c=deck[cardBag.pop()];showCard(c);
- if(c[2]==="move"){const before=state.pos;state.pos=Math.max(0,Math.min(TRACK_LENGTH-1,state.pos+c[3]));setStatus("Die Karte bewegt deine Figur von Feld "+(before+1)+" auf Feld "+(state.pos+1)+".");if(state.pos!==before)land();}
+ if(c[2]==="move"){const before=state.pos;state.pos=Math.max(0,Math.min(state.trackLength-1,state.pos+c[3]));setStatus("Die Karte bewegt deine Figur von Feld "+(before+1)+" auf Feld "+(state.pos+1)+".");if(state.pos!==before)land();}
  else if(c[2]==="relic"){state.relics++;setStatus("Du erhältst ein Relikt! Insgesamt: "+state.relics+".");}
  else if(c[2]==="life"){state.lives=Math.max(0,state.lives-1);setStatus("Du verlierst ein Leben. Verbleibend: "+state.lives+".");if(state.lives<=0)gameOver();}
  else if(c[2]==="heal"){state.lives=Math.min(5,state.lives+1);setStatus("Du erhältst ein Leben. Insgesamt: "+state.lives+".");}
@@ -224,7 +233,7 @@ function land(){const t=types[state.pos];state.visited.push(state.pos);
  setStatus("Ereignisfeld! Ziehe eine Ereigniskarte.");
  $("challenge").innerHTML="<h3>Ereignisfeld</h3><p><strong>Ziehe eine Ereigniskarte.</strong></p><p>Tippe dazu auf „Ereigniskarte ziehen“.</p>";
 }else if(t==="danger"){state.lives=Math.max(0,state.lives-1);setStatus("FALLE! Du verlierst 1 Leben. Verbleibend: "+state.lives+".");$("challenge").innerHTML="<h3>Falle ausgelöst!</h3><p>Eine Bodenplatte gibt nach. Du verlierst ein Leben.</p><p>Verbleibende Leben: "+state.lives+"</p>";addLog("Falle auf Feld "+(state.pos+1)+": 1 Leben verloren.");}
- else if(t==="shortcut"){const old=state.pos;state.pos=Math.min(TRACK_LENGTH-1,state.pos+2);setStatus("Geheimgang: Du ziehst sofort 2 Felder vor (von "+(old+1)+" auf Feld "+(state.pos+1)+").");if(state.pos!==old)land();}
+ else if(t==="shortcut"){const old=state.pos;state.pos=Math.min(state.trackLength-1,state.pos+2);setStatus("Geheimgang: Du ziehst sofort 2 Felder vor (von "+(old+1)+" auf Feld "+(state.pos+1)+").");if(state.pos!==old)land();}
  else if(t==="goal"){
  if(state.relics>=3){
    setStatus("Mission "+state.mission+" abgeschlossen! Der Tempel ist geöffnet.");
@@ -237,7 +246,7 @@ function land(){const t=types[state.pos];state.visited.push(state.pos);
 }
  else setStatus("Der Weg ist frei. Würfle für deinen nächsten Zug.");
  render();save();if(state.lives<=0){gameOver();}}
-$("roll").onclick=()=>{if(state.lives<=0)return;const n=1+Math.floor(Math.random()*6),old=state.pos;state.lastDie=n;$("dieTop").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][n];$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen";state.pos=Math.min(TRACK_LENGTH-1,state.pos+n);setStatus("Du hast eine "+n+" gewürfelt und ziehst von Feld "+(old+1)+" auf Feld "+(state.pos+1)+".");addLog("Würfel: "+n+".");render();land();};
+$("roll").onclick=()=>{if(state.lives<=0)return;const n=1+Math.floor(Math.random()*6),old=state.pos;state.lastDie=n;$("dieTop").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][n];$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen";state.pos=Math.min(state.trackLength-1,state.pos+n);setStatus("Du hast eine "+n+" gewürfelt und ziehst von Feld "+(old+1)+" auf Feld "+(state.pos+1)+".");addLog("Würfel: "+n+".");render();land();};
 $("draw").onclick=drawCard;
 $("reset").onclick=()=>{state.pos=0;state.visited=[];activePuzzle=null;$("challenge").innerHTML="<h3>Zurück am Start</h3><p>Deine gesammelten Relikte und Leben bleiben erhalten.</p>";render();save();setStatus("Deine Figur steht wieder auf dem Startfeld.");};
 $("newGame").onclick=()=>{if(!confirm("Ein neues Abenteuer beginnen? Der bisherige Spielstand wird vollständig gelöscht und Mission 1 beginnt."))return;try{localStorage.removeItem("forgottenWorldsSave");}catch(e){}const chosenPiece=state.piece;state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:chosenPiece,puzzleSerial:0,gameSeed:freshSeed(),types:[],lastDie:"–"};state.trackLength=trackLengthFor(1,state.gameSeed);state.types=makeTrack(1,state.gameSeed);types=state.types;puzzleSerial=0;activePuzzle=null;cardBag=[];$("roll").disabled=false;$("draw").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Mission 1: Das Tal der Pharaonen. Finde drei Relikte und erreiche den Tempel.</p>";$("log").innerHTML="<li>Neues Abenteuer gestartet – Mission 1.</li>";$("answerFeedback").textContent="";$("dieResult").textContent="Letzter Würfelwurf: –";render();updateMissionHeading();save();setStatus("Neues Abenteuer: Mission 1 beginnt.");};
