@@ -250,7 +250,7 @@ function answer(i){
 }
 function gameOver(){state.lives=0;$("roll").disabled=true;$("draw").disabled=true;$("challenge").innerHTML="<h3>Abenteuer gescheitert</h3><p>Du hast keine Leben mehr. Mission "+state.mission+" ist fehlgeschlagen.</p><p>Du musst diese Mission von vorne beginnen. Position, Relikte und Fortschritt dieser Mission werden zurückgesetzt.</p><button id='retryMission' type='button'>Mission neu starten</button>";$("retryMission").onclick=()=>restartMission();setStatus("Keine Leben mehr – Mission fehlgeschlagen.");save();}
 function restartMission(){state.pos=0;state.relics=0;state.lives=3;state.visited=[];state.lastDie="–";state.movesLeft=0;state.trackLength=trackLengthFor(state.mission,state.gameSeed);state.types=makeTrack(state.mission,state.gameSeed);types=state.types;activePuzzle=null;cardBag=[];$("roll").disabled=false;$("draw").disabled=false;$("dieResult").textContent="Letzter Würfelwurf: –";$("challenge").innerHTML="<h3>Neuer Versuch</h3><p>"+missionBriefs[(state.mission-1)%missionBriefs.length]+"</p>";$("log").innerHTML="<li>Mission "+state.mission+" beginnt von vorn.</li>";render();updateMissionHeading();save();setStatus("Mission neu gestartet. Viel Erfolg!");}
-function land(){$("answerFeedback").textContent="";const t=types[state.pos];state.visited.push(state.pos);
+function land(){$("answerFeedback").textContent="";$("challenge").innerHTML="";const t=types[state.pos];state.visited.push(state.pos);
  if(t==="puzzle")showPuzzle();else if(t==="treasure"){state.relics++;$("challenge").innerHTML="<h3>Verstecktes Relikt</h3><p>Du hast ein Relikt gefunden und eingesammelt.</p>";setStatus("Relikt eingesammelt!");}
  else if(t==="event"){
  setStatus("Ereignisfeld! Ziehe eine Ereigniskarte.");
@@ -267,7 +267,7 @@ function land(){$("answerFeedback").textContent="";const t=types[state.pos];stat
    $("challenge").innerHTML="<h3>Der Tempel ist verschlossen</h3><p>Du brauchst mindestens drei Relikte. Sammle weitere Relikte und versuche es erneut.</p>";
  }
 }
- else setStatus("Der Weg ist frei. Würfle für deinen nächsten Zug.");
+ else{$("challenge").innerHTML="<h3>Weg frei</h3><p>Auf diesem Feld geschieht nichts. Du kannst für deinen nächsten Zug würfeln.</p>";setStatus("Der Weg ist frei. Würfle für deinen nächsten Zug.");}
  render();save();if(state.lives<=0){gameOver();}}
 $("roll").addEventListener("click",()=>{if(state.lives<=0||state.movesLeft>0||activePuzzle)return;$("answerFeedback").textContent="";const n=1+Math.floor(Math.random()*6);const old=state.pos;state.lastDie=n;state.movesLeft=0;state.pos=Math.min(types.length-1,state.pos+n);const moved=state.pos-old;$("dieTop").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][n];$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen. Deine Figur zieht automatisch "+moved+" Felder bis Feld "+state.pos+".";addLog("Würfel: "+n+" – Figur automatisch von Feld "+old+" auf Feld "+state.pos+" bewegt.");setStatus("Du bist auf Feld "+state.pos+". Das Zielfeld wird jetzt ausgewertet.");render();land();});
 $("draw").onclick=drawCard;
