@@ -112,7 +112,7 @@ let puzzleSerial=0;
 const usedPuzzleIds=new Set();
 function makePuzzle(){
  const level=Math.min(5,1+Math.floor(state.mission/2)+Math.floor(state.relics/4));
- const id=++puzzleSerial;let pick=Math.floor(Math.random()*8);if(state.lastPuzzlePick===pick)pick=(pick+1+Math.floor(Math.random()*7))%8;state.lastPuzzlePick=pick;
+ const id=++puzzleSerial;let pick=Math.floor(Math.random()*12);if(state.lastPuzzlePick===pick)pick=(pick+1+Math.floor(Math.random()*11))%12;state.lastPuzzlePick=pick;
  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
  let p;
  if(pick===0){
@@ -146,8 +146,26 @@ function makePuzzle(){
  }else if(pick===6){
   const n=2+Math.floor(Math.random()*5),answer=n*n,opts=shuffle([answer,answer+n,answer-n,answer+2]);
   p={kind:"Quadratfeld",prompt:"Wie viele kleine Felder enthält das vollständige Quadrat?",visual:n+" Reihen × "+n+" Spalten",opts:opts.map(String),answer:opts.indexOf(answer),why:n+" × "+n+" = "+answer+" kleine Felder.",hints:["Jede Reihe hat gleich viele Felder.","Zähle die Reihen und Spalten.","Multipliziere die Reihen mit den Spalten."]};
- }else{
+ }else if(pick===7){
   const path=shuffle(["↑","→","↓","←"]),start=1+Math.floor(Math.random()*4),steps=2+Math.floor(Math.random()*4),answer=start+steps;
+  const opts=shuffle([answer,answer+1,Math.max(1,answer-1),start+steps+2]);
+  p={kind:"Wegplanung",prompt:"Eine Spielfigur geht auf jedem Schritt ein Feld weiter. Auf welchem Feld landet sie?",visual:"Startfeld: "+start+"\nSchritte: "+steps+"　"+path.slice(0,steps).join(" "),opts:opts.map(String),answer:opts.indexOf(answer),why:"Vom Feld "+start+" aus "+steps+" Schritte weiter ergibt Feld "+answer+".",hints:["Der Start zählt als Ausgangspunkt.","Jeder Pfeil bedeutet genau einen Schritt.","Addiere die Schritte zum Startfeld."]};
+ }else if(pick===8){
+  const shapes=["▲","●","■","◆"],rotation=Math.floor(Math.random()*4),seq=[0,1,2,3].map(i=>shapes[(i+rotation)%4]);
+  const answer=shapes[(rotation+2)%4],opts=shuffle([answer,shapes[(rotation+1)%4],shapes[(rotation+3)%4],shapes[rotation]]);
+  p={kind:"Drehmechanismus",prompt:"Welches Symbol liegt nach einer halben Drehung gegenüber?",visual:"Oben: "+seq[0]+"\nRechts: "+seq[1]+"\nUnten: "+seq[2]+"\nLinks: "+seq[3],opts,answer:opts.indexOf(answer),why:"Gegenüberliegende Positionen liegen zwei Plätze auseinander. Gegenüber von "+seq[0]+" liegt "+answer+".",hints:["Eine halbe Drehung bedeutet 180 Grad.","Das gegenüberliegende Feld liegt genau auf der anderen Seite.","Das gesuchte Symbol ist "+answer+"."]};
+ }else if(pick===9){
+  const a=2+Math.floor(Math.random()*4),b=2+Math.floor(Math.random()*4),c=a+b,answer=c;
+  const opts=shuffle([answer,answer+1,Math.max(1,answer-1),a*b]);
+  p={kind:"Symbolzähler",prompt:"Jedes Symbol zählt als ein Punkt. Wie viele Punkte sind es zusammen?",visual:"▲ ".repeat(a)+"\n● ".repeat(b)+"\nGesamt: ?",opts:opts.map(String),answer:opts.indexOf(answer),why:a+" Dreiecke + "+b+" Kreise = "+answer+" Symbole.",hints:["Jedes Zeichen zählt genau einmal.","Zähle zuerst die Dreiecke und dann die Kreise.","Addiere "+a+" und "+b+"."]};
+ }else if(pick===10){
+  const n=3+Math.floor(Math.random()*4),missing=2*n+1,seq=Array.from({length:5},(_,i)=>2*i+1+n-3);const answer=seq[4]+2;seq[4]="?";
+  const opts=shuffle([answer,answer+1,answer-1,answer+3]);
+  p={kind:"Zahlenreihe",prompt:"Welche Zahl fehlt am Ende der Reihe?",visual:seq.join("　→　"),opts:opts.map(String),answer:opts.indexOf(answer),why:"Die Zahlen steigen jeweils um 2. Die fehlende Zahl ist "+answer+".",hints:["Vergleiche zwei benachbarte Zahlen.","Der Abstand beträgt immer 2.","Die letzte Zahl ist "+answer+"."]};
+ }else{
+  const pairs=[["◐","◑"],["◒","◓"],["◖","◗"],["◕","◔"]],idx=Math.floor(Math.random()*pairs.length),pair=pairs[idx],answer=pair[1],opts=shuffle([answer,...pairs.filter((_,i)=>i!==idx).map(q=>q[1])]);
+  p={kind:"Spiegelachse",prompt:"Welches Zeichen ist das Spiegelbild des linken Symbols?",visual:"Spiegelachse: │\nLinks: "+pair[0]+"　　 Rechts: ?",opts,answer:opts.indexOf(answer),why:"Das rechte Zeichen ist das gespiegelte Gegenstück: "+answer+".",hints:["Achte darauf, welche Seite dunkel ist.","Bei der Spiegelung tauschen links und rechts.","Das gespiegelte Zeichen ist "+answer+"."]};
+ }
   const opts=shuffle([answer,answer+1,Math.max(1,answer-1),start+steps+2]);
   p={kind:"Wegplanung",prompt:"Eine Spielfigur geht auf jedem Schritt ein Feld weiter. Auf welchem Feld landet sie?",visual:"Startfeld: "+start+"\nSchritte: "+steps+"　"+path.slice(0,steps).join(" "),opts:opts.map(String),answer:opts.indexOf(answer),why:"Vom Feld "+start+" aus "+steps+" Schritte weiter ergibt Feld "+answer+".",hints:["Der Start zählt als Ausgangspunkt.","Jeder Pfeil bedeutet genau einen Schritt.","Addiere die Schritte zum Startfeld."]};
  }
