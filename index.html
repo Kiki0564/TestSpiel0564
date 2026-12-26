@@ -166,7 +166,7 @@ function makePuzzle(){
   const pairs=[["◐","◑"],["◒","◓"],["◖","◗"],["◕","◔"]],idx=Math.floor(Math.random()*pairs.length),pair=pairs[idx],answer=pair[1],opts=shuffle([answer,...pairs.filter((_,i)=>i!==idx).map(q=>q[1])]);
   p={kind:"Spiegelachse",prompt:"Welches Zeichen ist das Spiegelbild des linken Symbols?",visual:"Spiegelachse: │\nLinks: "+pair[0]+"　　 Rechts: ?",opts,answer:opts.indexOf(answer),why:"Das rechte Zeichen ist das gespiegelte Gegenstück: "+answer+".",hints:["Achte darauf, welche Seite dunkel ist.","Bei der Spiegelung tauschen links und rechts.","Das gespiegelte Zeichen ist "+answer+"."]};
  }else if(pick===12){
-  const n=2+Math.floor(Math.random()*5),a=2+Math.floor(Math.random()*5),b=2+Math.floor(Math.random()*5),d=a+b,e=b+n,f=a+n,answer=d+e-f;
+  const n=2+Math.floor(Math.random()*5),a=2+Math.floor(Math.random()*5),b=2+Math.floor(Math.random()*5),d=a+b,e=b+n,f=a+n,answer=f;
   const opts=shuffle([answer,answer+1,answer-1,answer+2]);
   p={kind:"Zahlenmatrix",prompt:"In jeder Zeile gilt dieselbe Rechenregel. Welche Zahl fehlt?",visual:a+"　"+b+"　"+d+"\n"+b+"　"+n+"　"+e+"\n"+a+"　"+n+"　?",opts:opts.map(String),answer:opts.indexOf(answer),why:"Die dritte Zahl ist jeweils die Summe der ersten beiden. "+a+" + "+n+" = "+(a+n)+".",hints:["Vergleiche die ersten beiden vollständigen Zeilen.","Prüfe, wie die ersten zwei Zahlen zur dritten werden.","Addiere "+a+" und "+n+"."]};
  }else if(pick===13){
