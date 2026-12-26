@@ -39,6 +39,7 @@ button:disabled{opacity:.45}
 .card .move{font-size:1.25rem;font-weight:800;border:2px solid #111;padding:.5rem;text-align:center;margin-top:.8rem}
 .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.5rem;margin-top:.75rem}
 .options button{min-height:52px;font-weight:700}
+.hintbox{border:2px dashed #111;border-radius:8px;padding:.7rem;margin-top:.7rem;background:#fff}.hintbox strong{display:block;margin-bottom:.2rem}
 .feedback{font-weight:750;min-height:1.5em;margin-top:.65rem}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 .muted{color:var(--muted)}
@@ -90,7 +91,7 @@ const symbols={start:"⌂",safe:"○",puzzle:"◇",treasure:"◆",event:"?",shor
 const labels={start:"Start",safe:"Weg",puzzle:"Rätsel",treasure:"Relikt",event:"Ereignis – Karte ziehen",shortcut:"Geheimgang",danger:"Falle",goal:"Tempel"};
 const pieces=["♟","♜","♞","♛","♙","✦"];
 const pieceNames=["Wanderer","Wachturm","Reiter","Königin","Entdecker","Sternsucher"];
-let state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:0};
+let state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:0,puzzleSerial:0};
 let activePuzzle=null;
 const cards=[
  ["Alte Karte","Eine Steinkarte zeigt einen sicheren Weg. Du ziehst sofort 2 Felder vor.","move",2],
@@ -101,12 +102,43 @@ const cards=[
  ["Staubwolke","Du verlierst kurz die Orientierung. Diese Karte hat keine weitere Wirkung.","none",0],
  ["Lose Bodenplatte","Du löst eine Falle aus und verlierst ein Leben.","life",-1]
 ];
-const puzzles=[
- {title:"Formenfolge",prompt:"Welche Form setzt die Reihe fort?",visual:"○　□　△　○　□　?",opts:["○","□","△"],answer:2,why:"Die Reihenfolge wiederholt Kreis, Quadrat, Dreieck."},
- {title:"Zahlenfolge",prompt:"Welche Zahl fehlt?",visual:"2　　4　　8　　16　　?",opts:["18","24","32"],answer:2,why:"Jede Zahl wird verdoppelt."},
- {title:"Gewichtslogik",prompt:"Ein Quadrat wiegt so viel wie zwei Kreise. Quadrat und Kreis wiegen zusammen 9. Wie viel wiegt ein Kreis?",visual:"□ = ○ + ○　　　□ + ○ = 9",opts:["2","3","4"],answer:1,why:"Drei Kreise wiegen zusammen 9. Ein Kreis wiegt 3."}
-];
-function save(){try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
+let activePuzzle=null;
+let puzzleSerial=0;
+const usedPuzzleIds=new Set();
+function makePuzzle(){
+ const level=Math.min(5,1+Math.floor(state.mission/2)+Math.floor(state.relics/5));
+ const seed=++puzzleSerial;
+ const pick=Math.floor(Math.random()*6);
+ let p;
+ if(pick===0){
+   const a=2+Math.floor(Math.random()*5),mul=2+Math.floor(Math.random()*2);
+   const seq=[a,a*mul,a*mul*mul];
+   p={kind:"Zahlenfolge",prompt:"Welche Zahl setzt die Folge fort?",visual:seq.join("　　")+"　　?",opts:[String(seq[2]*mul),String(seq[2]+mul),String(seq[2]*2+1)],answer:0,why:"Jede Zahl wird mit "+mul+" multipliziert.",hints:["Vergleiche, wie sich die Zahlen von Schritt zu Schritt verändern.","Prüfe, ob immer derselbe Faktor verwendet wird.","Die nächste Zahl ist "+seq[2]+" × "+mul+"." ]};
+ } else if(pick===1){
+   const forms=["○","△","□","◇"],a=Math.floor(Math.random()*4),b=(a+1)%4,c=(a+2)%4;
+   p={kind:"Formenfolge",prompt:"Welche Form kommt als Nächstes?",visual:[forms[a],forms[b],forms[c],forms[a],forms[b],"?"].join("　"),opts:[forms[a],forms[b],forms[c]],answer:2,why:"Die Folge wiederholt drei Formen in derselben Reihenfolge.",hints:["Suche den kleinsten Abschnitt, der sich wiederholt.","Die ersten drei Formen bilden ein Muster.","Nach der zweiten Form folgt wieder die dritte Form des Musters."]};
+ } else if(pick===2){
+   const n=3+Math.floor(Math.random()*5);
+   p={kind:"Spiegelprüfung",prompt:"Welche Anzahl von Punkten muss auf der anderen Seite liegen, damit beide Seiten gleich sind?",visual:"LINKS: "+ "● ".repeat(n)+"　　 RECHTS: ● ●　?",opts:[String(n-1),String(n-2),String(n)],answer:0,why:"Links liegen "+n+" Punkte, rechts bereits zwei. Es fehlen "+(n-2)+".",hints:["Zähle zuerst die Punkte auf der linken Seite.","Rechts sind bereits zwei Punkte vorhanden.","Ziehe die zwei vorhandenen Punkte von der linken Anzahl ab." ]};
+   p.opts=[String(n-2),String(n-1),String(n)];p.answer=0;
+ } else if(pick===3){
+   const code=Array.from({length:3},()=>1+Math.floor(Math.random()*4));
+   const correct=code.join(" – ");
+   const wrong1=[code[1],code[0],code[2]].join(" – ");
+   const wrong2=[code[2],code[1],code[0]].join(" – ");
+   p={kind:"Zahlenschloss",prompt:"Das Tempelschloss öffnet sich nur mit der richtigen Reihenfolge. Welche Kombination stimmt?",visual:"Hinweis: Die drei Ziffern sind "+code.slice().sort((a,b)=>a-b).join(", ")+" . Die Reihenfolge ist entscheidend.",opts:[correct,wrong1,wrong2],answer:0,why:"Die richtige Kombination ist "+correct+".",hints:["Jede der drei Ziffern wird genau einmal verwendet.","Die Schlosswalzen müssen in der vorgegebenen Reihenfolge stehen.","Die richtige Reihenfolge lautet "+correct+"." ]};
+ } else if(pick===4){
+   const key=1+Math.floor(Math.random()*3);
+   p={kind:"Schlüsselprüfung",prompt:"Welcher Schlüssel passt in das Schloss?",visual:"Schlossprofil: "+("▮ ".repeat(key))+"　　Schlüssel müssen dieselbe Anzahl Kerben haben.",opts:["Schlüssel A: "+key+" Kerben","Schlüssel B: "+(key+1)+" Kerben","Schlüssel C: "+(key+2)+" Kerben"],answer:0,why:"Nur Schlüssel A hat genau "+key+" Kerben und passt zum Schloss.",hints:["Vergleiche die Anzahl der Kerben.","Das Schlossprofil hat "+key+" Stufen.","Wähle den Schlüssel mit "+key+" Kerben."]};
+ } else {
+   const steps=level+2, correct=steps*2;
+   p={kind:"Mechanisches Tor",prompt:"Zwei Zahnräder bewegen gemeinsam das Tor. Wie viele Zähne werden insgesamt weitergedreht?",visual:"Kleines Rad: "+steps+" Zähne　× 2 Umdrehungen",opts:[String(correct),String(correct+2),String(steps+2)],answer:0,why:steps+" × 2 = "+correct+".",hints:["Eine Umdrehung bewegt "+steps+" Zähne.","Das Rad dreht sich zweimal.","Verdopple "+steps+"." ]};
+ }
+ p.id="raetsel-"+seed+"-"+Math.floor(Math.random()*1000000);
+ p.level=level;
+ return p;
+}
+function save(){state.puzzleSerial=puzzleSerial;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;}
 function render(){
@@ -130,14 +162,38 @@ function drawCard(){const c=cards[Math.floor(Math.random()*cards.length)];showCa
  else if(c[2]==="life"){state.lives=Math.max(0,state.lives-1);setStatus("Du verlierst ein Leben.");}
  else setStatus("Ereigniskarte gelesen. Es gibt keine weitere Bewegung.");
  addLog("Karte gezogen: "+c[0]+".");render();save();}
-function showPuzzle(){const p=puzzles[Math.floor(Math.random()*puzzles.length)];activePuzzle=p;$("challenge").innerHTML="";
- const h=document.createElement("h3");h.textContent=p.title;$("challenge").append(h);
+function showPuzzle(){
+ const p=makePuzzle();activePuzzle=p;
+ $("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent=p.kind+" · Stufe "+p.level;$("challenge").append(h);
  const q=document.createElement("p");q.textContent=p.prompt;$("challenge").append(q);
- const v=document.createElement("p");v.style.fontSize="1.45rem";v.style.fontWeight="750";v.style.textAlign="center";v.textContent=p.visual;$("challenge").append(v);
- const opts=document.createElement("div");opts.className="options";p.opts.forEach((o,i)=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>answer(i);opts.append(b);});$("challenge").append(opts);$("answerFeedback").textContent="";setStatus("Wähle die richtige Lösung.");}
-function answer(i){if(!activePuzzle)return;const p=activePuzzle,ok=i===p.answer;if(ok)state.relics++;else state.lives=Math.max(0,state.lives-1);
+ const v=document.createElement("p");v.style.fontSize="1.35rem";v.style.fontWeight="750";v.style.textAlign="center";v.style.whiteSpace="pre-wrap";v.textContent=p.visual;$("challenge").append(v);
+ const opts=document.createElement("div");opts.className="options";
+ p.opts.forEach((o,i)=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>answer(i);opts.append(b);});
+ $("challenge").append(opts);
+ const hintBtn=document.createElement("button");hintBtn.type="button";hintBtn.textContent="Tipp anzeigen";hintBtn.style.marginTop=".7rem";hintBtn.onclick=()=>showHint();$("challenge").append(hintBtn);
+ const hintBox=document.createElement("div");hintBox.className="hintbox";hintBox.id="hintBox";hintBox.hidden=true;$("challenge").append(hintBox);
+ $("answerFeedback").textContent="";setStatus("Löse die Aufgabe. Wenn du nicht weiterkommst, kannst du einen Tipp anfordern.");
+ save();
+}
+function showHint(){
+ if(!activePuzzle)return;
+ const box=$("hintBox");if(!box)return;
+ const shown=Number(box.dataset.shown||0);
+ if(shown>=activePuzzle.hints.length){box.hidden=false;box.innerHTML="<strong>Letzter Hinweis</strong>"+activePuzzle.hints[activePuzzle.hints.length-1];return;}
+ box.hidden=false;box.dataset.shown=String(shown+1);
+ const h=document.createElement("strong");h.textContent="Hinweis "+(shown+1)+" von 3";box.innerHTML="";box.append(h,document.createTextNode(activePuzzle.hints[shown]));
+ const btn=$("challenge").querySelector("button");if(btn)btn.textContent=shown===2?"Hinweis erneut anzeigen":"Nächsten Hinweis anzeigen";
+}
+function answer(i){
+ if(!activePuzzle)return;
+ const p=activePuzzle,ok=i===p.answer;
+ if(ok)state.relics++;else state.lives=Math.max(0,state.lives-1);
  $("answerFeedback").textContent=ok?"Richtig! Du erhältst ein Relikt.":"Leider falsch. Du verlierst ein Leben.";
- const e=document.createElement("p");e.textContent="Erklärung: "+p.why;$("challenge").append(e);activePuzzle=null;render();save();}
+ const e=document.createElement("p");e.textContent="Erklärung: "+p.why;$("challenge").append(e);
+ const buttons=$("challenge").querySelectorAll(".options button");buttons.forEach(b=>b.disabled=true);
+ activePuzzle=null;render();save();
+}
 function land(){const t=types[state.pos];state.visited.push(state.pos);
  if(t==="puzzle")showPuzzle();else if(t==="treasure"){state.relics++;$("challenge").innerHTML="<h3>Verstecktes Relikt</h3><p>Du hast ein Relikt gefunden und eingesammelt.</p>";setStatus("Relikt eingesammelt!");}
  else if(t==="event"){
@@ -159,8 +215,8 @@ function land(){const t=types[state.pos];state.visited.push(state.pos);
 $("roll").onclick=()=>{if(state.lives<=0)return;const n=1+Math.floor(Math.random()*6),old=state.pos;$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen";state.pos=Math.min(29,state.pos+n);setStatus("Du hast eine "+n+" gewürfelt und ziehst von Feld "+(old+1)+" auf Feld "+(state.pos+1)+".");addLog("Würfel: "+n+".");render();land();};
 $("draw").onclick=drawCard;
 $("reset").onclick=()=>{state.pos=0;state.visited=[];activePuzzle=null;$("challenge").innerHTML="<h3>Zurück am Start</h3><p>Deine gesammelten Relikte und Leben bleiben erhalten.</p>";render();save();setStatus("Deine Figur steht wieder auf dem Startfeld.");};
-$("newGame").onclick=()=>{if(!confirm("Ein neues Abenteuer beginnen? Der bisherige Spielstand wird ersetzt."))return;state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:state.piece};activePuzzle=null;$("roll").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Durchquere das uralte Tal, sammle drei Relikte und erreiche den Tempel.</p>";$("log").innerHTML="<li>Ein neues Abenteuer beginnt.</li>";$("answerFeedback").textContent="";$("dieResult").textContent="Letzter Würfelwurf: –";render();save();setStatus("Wähle deine Figur und würfle.");};
-const saved=localStorage.getItem("forgottenWorldsSave");if(saved){try{state={...state,...JSON.parse(saved)};}catch(e){}}
+$("newGame").onclick=()=>{if(!confirm("Ein neues Abenteuer beginnen? Der bisherige Spielstand wird ersetzt."))return;state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:state.piece,puzzleSerial:0};puzzleSerial=0;activePuzzle=null;$("roll").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Durchquere das uralte Tal, sammle drei Relikte und erreiche den Tempel.</p>";$("log").innerHTML="<li>Ein neues Abenteuer beginnt.</li>";$("answerFeedback").textContent="";$("dieResult").textContent="Letzter Würfelwurf: –";render();save();setStatus("Wähle deine Figur und würfle.");};
+const saved=localStorage.getItem("forgottenWorldsSave");if(saved){try{state={...state,...JSON.parse(saved)};puzzleSerial=state.puzzleSerial||0;}catch(e){}}
 renderPicker();render();
 })();
 </script>
