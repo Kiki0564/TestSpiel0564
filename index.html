@@ -16,12 +16,12 @@ h1{font-size:clamp(1.35rem,4vw,2rem);margin:0}
 main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
 .panel{border:2px solid var(--ink);border-radius:12px;padding:1rem;background:rgba(255,255,255,.97)}
 .topbar{display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.stats{display:flex;gap:.5rem;flex-wrap:wrap}
+.stats{display:flex;gap:.5rem;flex-wrap:wrap}.stat.dice{font-size:1.2rem;background:#111;color:#fff;min-width:110px;text-align:center}
 .stat{border:1px solid var(--ink);border-radius:7px;padding:.35rem .6rem;font-weight:650;background:#fff}
 .world-title{font-size:1.25rem;font-weight:750;margin:0 0 .25rem}
-.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:.9rem}
-.cell{min-height:75px;border:1.5px solid var(--ink);border-radius:7px;padding:5px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:.78rem;position:relative}
-.cell .symbol{font-size:1.35rem;line-height:1.1;font-weight:800}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:.9rem}
+.cell{min-height:58px;border:1.5px solid var(--ink);border-radius:7px;padding:5px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:.78rem;position:relative}
+.cell .symbol{font-size:1.1rem;line-height:1.1;font-weight:800}
 .cell.current{outline:4px double var(--ink);outline-offset:-5px;background:repeating-linear-gradient(135deg,#fff 0 5px,#ccc 5px 7px)}
 .cell.done{background:#eee}
 .cell .num{align-self:flex-start;font-size:.7rem;font-weight:700}
@@ -50,7 +50,7 @@ button:disabled{opacity:.45}
 .world-art{border:2px solid #111;border-radius:10px;margin-top:.8rem;padding:.7rem;background:#fff}
 .world-art svg{display:block;width:100%;height:auto;max-height:170px}
 footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:#333;font-size:.85rem}
-@media(max-width:650px){.two{grid-template-columns:1fr}.board{grid-template-columns:repeat(5,minmax(0,1fr))}.cell{min-height:68px;font-size:.7rem}}
+@media(max-width:650px){.two{grid-template-columns:1fr}.board{grid-template-columns:repeat(6,minmax(0,1fr))}.cell{min-height:54px;font-size:.66rem;padding:3px}.cell .symbol{font-size:1rem}.cell small{font-size:.58rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -60,7 +60,7 @@ footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:#333;font-size:.
 <section class="panel">
  <div class="topbar">
   <div><p class="world-title">Tal der Pharaonen</p><div class="muted" id="missionText">Auftrag: Finde drei Relikte und erreiche den Tempel.</div></div>
-  <div class="stats"><span class="stat">Feld: <b id="position">1</b>/30</span><span class="stat">Relikte: <b id="relics">0</b></span><span class="stat">Leben: <b id="lives">3</b></span></div>
+  <div class="stats"><span class="stat dice">Würfel: <b id="dieTop">–</b></span><span class="stat">Feld: <b id="position">1</b>/40</span><span class="stat">Relikte: <b id="relics">0</b></span><span class="stat">Leben: <b id="lives">3</b></span></div>
  </div>
  <div class="world-art" aria-label="Schwarz-weiße Illustration des Tals der Pharaonen">
   <svg viewBox="0 0 720 150" role="img" aria-label="Pyramiden, Sonne und Wüste">
@@ -86,12 +86,14 @@ footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:#333;font-size:.
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const types=["start","safe","puzzle","treasure","event","safe","puzzle","shortcut","treasure","safe","event","puzzle","safe","treasure","danger","safe","puzzle","treasure","event","safe","puzzle","safe","shortcut","treasure","danger","puzzle","safe","treasure","event","goal"];
+const TRACK_LENGTH=40;
+const makeTrack=mission=>{let seed=mission*7919+12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const pool=["safe","safe","safe","puzzle","puzzle","puzzle","treasure","treasure","event","event","danger","shortcut"];const a=["start"];while(a.length<TRACK_LENGTH-1)a.push(pool[Math.floor(rnd()*pool.length)]);a.push("goal");return a;};
+let types=makeTrack(1);
 const symbols={start:"⌂",safe:"○",puzzle:"◇",treasure:"◆",event:"?",shortcut:"↗",danger:"⚠",goal:"★"};
 const labels={start:"Start",safe:"Weg",puzzle:"Rätsel",treasure:"Relikt",event:"Ereignis – Karte ziehen",shortcut:"Geheimgang",danger:"Falle",goal:"Tempel"};
 const pieces=["♟","♜","♞","♛","♙","✦"];
 const pieceNames=["Wanderer","Wachturm","Reiter","Königin","Entdecker","Sternsucher"];
-let state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:0,puzzleSerial:0};
+let state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:0,puzzleSerial:0,types:makeTrack(1),lastDie:"–"};
 let activePuzzle=null;
 const cards=[
  ["Alte Karte","Eine Steinkarte zeigt einen sicheren Weg. Du ziehst sofort 2 Felder vor.","move",2],
@@ -147,11 +149,11 @@ function makePuzzle(){
  p.level=level;
  return p;
 }
-function save(){state.puzzleSerial=puzzleSerial;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
+function save(){state.puzzleSerial=puzzleSerial;state.types=types;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;}
 function render(){
- $("position").textContent=state.pos+1;$("relics").textContent=state.relics;$("lives").textContent=state.lives;
+ $("position").textContent=state.pos+1;$("position").parentElement.innerHTML="Feld: <b id=\"position\">"+(state.pos+1)+"</b>/"+TRACK_LENGTH;$("relics").textContent=state.relics;$("lives").textContent=state.lives;$("dieTop").textContent=state.lastDie||"–";
  $("board").innerHTML="";
  types.forEach((type,i)=>{const d=document.createElement("div");d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");
  d.innerHTML=`<span class="num">${i+1}</span><span class="symbol">${symbols[type]}</span><small>${labels[type]}</small>`;
@@ -166,9 +168,9 @@ function showCard(c){
  if(c[2]==="move"){const m=document.createElement("div");m.className="move";m.textContent=(c[3]>0?"➜ Vorwärts: ":"← Rückwärts: ")+Math.abs(c[3])+" Felder";$("challenge").append(m);}
 }
 function drawCard(){
- if(cardBag.length===0){cardBag=cards.map((_,i)=>i);for(let i=cardBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cardBag[i],cardBag[j]]=[cardBag[j],cardBag[i]];}}
- const c=cards[cardBag.pop()];showCard(c);
- if(c[2]==="move"){const before=state.pos;state.pos=Math.max(0,Math.min(29,state.pos+c[3]));setStatus("Die Karte bewegt deine Figur von Feld "+(before+1)+" auf Feld "+(state.pos+1)+".");if(state.pos!==before)land();}
+ if(cardBag.length===0){const deck=cards.concat([[ "Verborgene Kammer","Du entdeckst einen geheimen Vorrat und erhältst ein Relikt.","relic",1 ],[ "Einstürzender Durchgang","Der Boden gibt nach. Du verlierst ein Leben.","life",-1 ],[ "Geheime Abkürzung","Ein verborgener Gang bringt dich 2 Felder weiter.","move",2 ],[ "Heilquelle","Eine verborgene Quelle schenkt dir ein Leben.","heal",1 ]]);cardBag=deck.map((_,i)=>i);for(let i=cardBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cardBag[i],cardBag[j]]=[cardBag[j],cardBag[i]];}}
+ const deck=cards.concat([[ "Verborgene Kammer","Du entdeckst einen geheimen Vorrat und erhältst ein Relikt.","relic",1 ],[ "Einstürzender Durchgang","Der Boden gibt nach. Du verlierst ein Leben.","life",-1 ],[ "Geheime Abkürzung","Ein verborgener Gang bringt dich 2 Felder weiter.","move",2 ],[ "Heilquelle","Eine verborgene Quelle schenkt dir ein Leben.","heal",1 ]]);const c=deck[cardBag.pop()];showCard(c);
+ if(c[2]==="move"){const before=state.pos;state.pos=Math.max(0,Math.min(TRACK_LENGTH-1,state.pos+c[3]));setStatus("Die Karte bewegt deine Figur von Feld "+(before+1)+" auf Feld "+(state.pos+1)+".");if(state.pos!==before)land();}
  else if(c[2]==="relic"){state.relics++;setStatus("Du erhältst ein Relikt! Insgesamt: "+state.relics+".");}
  else if(c[2]==="life"){state.lives=Math.max(0,state.lives-1);setStatus("Du verlierst ein Leben. Verbleibend: "+state.lives+".");}
  else if(c[2]==="heal"){state.lives=Math.min(5,state.lives+1);setStatus("Du erhältst ein Leben. Insgesamt: "+state.lives+".");}
@@ -214,11 +216,12 @@ function land(){const t=types[state.pos];state.visited.push(state.pos);
  setStatus("Ereignisfeld! Ziehe eine Ereigniskarte.");
  $("challenge").innerHTML="<h3>Ereignisfeld</h3><p><strong>Ziehe eine Ereigniskarte.</strong></p><p>Tippe dazu auf „Ereigniskarte ziehen“.</p>";
 }else if(t==="danger"){state.lives=Math.max(0,state.lives-1);setStatus("Falle! Du verlierst ein Leben.");}
- else if(t==="shortcut"){const old=state.pos;state.pos=Math.min(29,state.pos+2);setStatus("Geheimgang: Du ziehst sofort 2 Felder vor (von "+(old+1)+" auf Feld "+(state.pos+1)+").");if(state.pos!==old)land();}
+ else if(t==="shortcut"){const old=state.pos;state.pos=Math.min(TRACK_LENGTH-1,state.pos+2);setStatus("Geheimgang: Du ziehst sofort 2 Felder vor (von "+(old+1)+" auf Feld "+(state.pos+1)+").");if(state.pos!==old)land();}
  else if(t==="goal"){
  if(state.relics>=3){
-   setStatus("Mission abgeschlossen! Du hast das Tal der Pharaonen gemeistert.");
-   $("challenge").innerHTML="<h3>🏆 Mission abgeschlossen!</h3><p>Du hast drei oder mehr Relikte gesammelt und den Tempel erreicht.</p><p><strong>Und jetzt?</strong> Du kannst diese Mission erneut spielen oder auf die nächste Welt warten. Die nächste Welt ist in dieser Testversion noch nicht eingebaut.</p>";
+   setStatus("Mission "+state.mission+" abgeschlossen! Der Tempel ist geöffnet.");
+   $("challenge").innerHTML="<h3>🏆 Mission "+state.mission+" abgeschlossen!</h3><p>Du hast die Relikte gesammelt und den Tempel erreicht.</p><p>Die nächste Mission hat ein anderes Spielfeld und zusätzliche Herausforderungen.</p><button id='nextMission' type='button'>Nächste Mission beginnen</button>";
+   $("nextMission").onclick=()=>{state.mission++;state.pos=0;state.relics=0;state.lives=3;state.visited=[];types=makeTrack(state.mission);state.types=types;state.lastDie="–";activePuzzle=null;cardBag=[];$("roll").disabled=false;$("dieResult").textContent="Letzter Würfelwurf: –";$("challenge").innerHTML="<h3>Neue Mission</h3><p>Ein neuer Weg durch das Tal wartet. Sammle Relikte und öffne das Tor.</p>";$("log").innerHTML="<li>Mission "+state.mission+" beginnt.</li>";render();save();setStatus("Mission "+state.mission+" beginnt!");};
  } else {
    setStatus("Der Tempel ist verschlossen. Sammle mindestens 3 Relikte und kehre zurück.");
    $("challenge").innerHTML="<h3>Der Tempel ist verschlossen</h3><p>Du brauchst mindestens drei Relikte. Sammle weitere Relikte und versuche es erneut.</p>";
@@ -226,12 +229,12 @@ function land(){const t=types[state.pos];state.visited.push(state.pos);
 }
  else setStatus("Der Weg ist frei. Würfle für deinen nächsten Zug.");
  render();save();if(state.lives<=0){setStatus("Keine Leben mehr. Starte ein neues Abenteuer.");$("roll").disabled=true;}}
-$("roll").onclick=()=>{if(state.lives<=0)return;const n=1+Math.floor(Math.random()*6),old=state.pos;$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen";state.pos=Math.min(29,state.pos+n);setStatus("Du hast eine "+n+" gewürfelt und ziehst von Feld "+(old+1)+" auf Feld "+(state.pos+1)+".");addLog("Würfel: "+n+".");render();land();};
+$("roll").onclick=()=>{if(state.lives<=0)return;const n=1+Math.floor(Math.random()*6),old=state.pos;state.lastDie=n;$("dieTop").textContent=n;$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen";state.pos=Math.min(TRACK_LENGTH-1,state.pos+n);setStatus("Du hast eine "+n+" gewürfelt und ziehst von Feld "+(old+1)+" auf Feld "+(state.pos+1)+".");addLog("Würfel: "+n+".");render();land();};
 $("draw").onclick=drawCard;
 $("reset").onclick=()=>{state.pos=0;state.visited=[];activePuzzle=null;$("challenge").innerHTML="<h3>Zurück am Start</h3><p>Deine gesammelten Relikte und Leben bleiben erhalten.</p>";render();save();setStatus("Deine Figur steht wieder auf dem Startfeld.");};
-$("newGame").onclick=()=>{if(!confirm("Ein neues Abenteuer beginnen? Der bisherige Spielstand wird ersetzt."))return;state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:state.piece,puzzleSerial:0};puzzleSerial=0;activePuzzle=null;$("roll").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Durchquere das uralte Tal, sammle drei Relikte und erreiche den Tempel.</p>";$("log").innerHTML="<li>Ein neues Abenteuer beginnt.</li>";$("answerFeedback").textContent="";$("dieResult").textContent="Letzter Würfelwurf: –";render();save();setStatus("Wähle deine Figur und würfle.");};
+$("newGame").onclick=()=>{if(!confirm("Ein neues Abenteuer beginnen? Der bisherige Spielstand wird ersetzt."))return;state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:state.piece,puzzleSerial:0,types:makeTrack(1),lastDie:"–"};types=state.types;puzzleSerial=0;activePuzzle=null;$("roll").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Durchquere das uralte Tal, sammle drei Relikte und erreiche den Tempel.</p>";$("log").innerHTML="<li>Ein neues Abenteuer beginnt.</li>";$("answerFeedback").textContent="";$("dieResult").textContent="Letzter Würfelwurf: –";render();save();setStatus("Wähle deine Figur und würfle.");};
 const saved=localStorage.getItem("forgottenWorldsSave");if(saved){try{state={...state,...JSON.parse(saved)};puzzleSerial=state.puzzleSerial||0;}catch(e){}}
-renderPicker();render();
+types=Array.isArray(state.types)&&state.types.length===TRACK_LENGTH?state.types:(state.types=makeTrack(state.mission||1));renderPicker();render();
 })();
 </script>
 </body></html>
