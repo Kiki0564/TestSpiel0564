@@ -72,7 +72,7 @@ footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:#333;font-size:.
   </svg>
  </div>
  <div class="picker"><strong>Deine Spielfigur:</strong><span id="piecePicker"></span></div>
- <p class="muted" id="moveHelp">Würfle und bewege deine Figur anschließend selbst Schritt für Schritt. Nur das direkt nächste Feld ist anwählbar.</p><div class="board" id="board" aria-label="Spielfeld"></div>
+ <p class="muted" id="moveHelp">Würfle – deine Spielfigur zieht automatisch. Nur das Zielfeld löst ein Ereignis aus.</p><div class="board" id="board" aria-label="Spielfeld"></div>
  <div class="actions"><button class="primary" id="roll">Würfeln 🎲</button><button id="draw">Ziehe eine Ereigniskarte ▤</button><button id="reset">Zum Start zurück</button></div>
  <p class="feedback" id="dieResult" aria-live="polite">Letzter Würfelwurf: –</p>
  <p class="feedback" id="status" aria-live="polite">Wähle deine Spielfigur und würfle, um zu beginnen.</p>
@@ -170,11 +170,11 @@ function setStatus(t){$("status").textContent=t;$("answerFeedback").textContent=
 function render(){
  $("position").textContent=state.pos===0?"Start":String(state.pos);$("relics").textContent=state.relics;$("lives").textContent=state.lives;$("dieTop").textContent=state.lastDie?["","⚀","⚁","⚂","⚃","⚄","⚅"][state.lastDie]: "–";
  $("board").innerHTML="";
- const target=state.movesLeft>0?Math.min(types.length-1,state.pos+1):-1;
- types.forEach((type,i)=>{const d=document.createElement("button");d.type="button";const next=state.movesLeft>0&&i===target;d.disabled=!next;d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"")+(next?" selectable":"");d.tabIndex=next?0:-1;d.setAttribute("aria-label",i===0?"Startfeld": "Feld "+i+": "+labels[type]);
+ const target=-1;
+ types.forEach((type,i)=>{const d=document.createElement("div");const next=false;d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"")+(next?" selectable":"");d.setAttribute("aria-label",i===0?"Startfeld": "Feld "+i+": "+labels[type]);
  d.innerHTML=`<span class="num">${i===0?"":i}</span><span class="symbol">${symbols[type]}</span><small>${i===0?"START":labels[type]}</small>`;
  if(i===state.pos){const p=document.createElement("span");p.className="piece";p.textContent=pieces[state.piece];p.setAttribute("aria-label","Deine Spielfigur");d.append(p);}
- const moveTo=()=>{if(state.lives<=0||state.movesLeft<=0||!next||i!==state.pos+1)return;const old=state.pos;state.pos=i;state.movesLeft=Math.max(0,state.movesLeft-1);addLog("Figur bewegt: "+(old===0?"Start":old)+" → Feld "+i+".");if(state.movesLeft>0){$("dieResult").textContent="Noch "+state.movesLeft+" Schritt"+(state.movesLeft===1?"":"e")+". Tippe auf das nächste Feld.";setStatus("Du bist auf Feld "+i+". Noch "+state.movesLeft+" Schritt"+(state.movesLeft===1?"":"e")+" ausführen. Zwischenfelder lösen keine Ereignisse aus.");render();save();return;} $("dieResult").textContent="Zug abgeschlossen. Zielfeld: "+i+".";setStatus("Du hast alle gewürfelten Schritte selbst ausgeführt. Jetzt wird Feld "+i+" ausgelöst.");render();land();};if(next){d.addEventListener("click",moveTo);} $("board").append(d);});
+ $("board").append(d);});
  [...$("piecePicker").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===state.piece)));
 }
 function renderPicker(){ $("piecePicker").innerHTML="";pieces.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent=p;b.title=pieceNames[i];b.setAttribute("aria-label",pieceNames[i]);b.setAttribute("aria-pressed",String(i===state.piece));b.onclick=()=>{state.piece=i;render();save();};$("piecePicker").append(b);});}
@@ -250,7 +250,7 @@ function land(){$("answerFeedback").textContent="";const t=types[state.pos];stat
 }
  else setStatus("Der Weg ist frei. Würfle für deinen nächsten Zug.");
  render();save();if(state.lives<=0){gameOver();}}
-$("roll").addEventListener("click",()=>{if(state.lives<=0||state.movesLeft>0||activePuzzle)return;$("answerFeedback").textContent="";const n=1+Math.floor(Math.random()*6);state.lastDie=n;state.movesLeft=Math.min(n,types.length-1-state.pos);$("dieTop").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][n];$("dieResult").textContent="Du hast "+n+" gewürfelt. Gehe "+state.movesLeft+" Schritt"+(state.movesLeft===1?"":"e")+" einzeln weiter.";setStatus("Tippe Schritt für Schritt auf das jeweils direkt nächste Feld. Es wird erst am Ende deines Wurfs ausgelöst.");$("answerFeedback").textContent="";render();save();});
+$("roll").addEventListener("click",()=>{if(state.lives<=0||state.movesLeft>0||activePuzzle)return;$("answerFeedback").textContent="";const n=1+Math.floor(Math.random()*6);const old=state.pos;state.lastDie=n;state.movesLeft=0;state.pos=Math.min(types.length-1,state.pos+n);const moved=state.pos-old;$("dieTop").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][n];$("dieResult").textContent="Letzter Würfelwurf: "+n+" Augen. Deine Figur zieht automatisch "+moved+" Felder bis Feld "+state.pos+".";addLog("Würfel: "+n+" – Figur automatisch von Feld "+old+" auf Feld "+state.pos+" bewegt.");setStatus("Du bist auf Feld "+state.pos+". Das Zielfeld wird jetzt ausgewertet.");render();land();});
 $("draw").onclick=drawCard;
 $("reset").onclick=()=>{state.pos=0;state.visited=[];activePuzzle=null;$("challenge").innerHTML="<h3>Zurück am Start</h3><p>Deine gesammelten Relikte und Leben bleiben erhalten.</p>";render();save();setStatus("Deine Figur steht wieder auf dem Startfeld.");};
 $("newGame").onclick=()=>{if(!confirm("Ein neues Abenteuer beginnen? Der bisherige Spielstand wird vollständig gelöscht und Mission 1 beginnt."))return;try{localStorage.removeItem("forgottenWorldsSave");}catch(e){}const chosenPiece=state.piece;state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:chosenPiece,puzzleSerial:0,gameSeed:freshSeed(),types:[],lastDie:"–"};state.trackLength=trackLengthFor(1,state.gameSeed);state.types=makeTrack(1,state.gameSeed);types=state.types;puzzleSerial=0;activePuzzle=null;cardBag=[];$("roll").disabled=false;$("draw").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Mission 1: Das Tal der Pharaonen. Finde drei Relikte und erreiche den Tempel.</p>";$("log").innerHTML="<li>Neues Abenteuer gestartet – Mission 1.</li>";$("answerFeedback").textContent="";$("dieResult").textContent="Letzter Würfelwurf: –";render();updateMissionHeading();save();setStatus("Neues Abenteuer: Mission 1 beginnt.");};
