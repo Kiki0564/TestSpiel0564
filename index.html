@@ -553,6 +553,43 @@ function resolveAwakeningSphinx(answer){
  }
  render();save();return true;
 }
+function showSecretMechanism(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-05";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Der geheime Mechanismus wurde bereits aktiviert.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der geheime Mechanismus";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="In einer verborgenen Kammer drehen sich vier Zahnräder. Jedes trägt ein Zeichen: Sonne, Auge, Skarabäus oder Ankh. Eine Inschrift lautet: „Das Licht erwacht zuerst. Das Auge folgt ihm. Das Leben wandelt sich danach. Und zuletzt öffnet sich der ewige Atem.“";$("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Bringe die vier Zahnräder in die richtige Reihenfolge."; $("challenge").append(q);
+ const choices=[["Sonne → Auge → Skarabäus → Ankh","sun-eye-scarab-ankh"],["Auge → Sonne → Ankh → Skarabäus","eye-sun-ankh-scarab"],["Skarabäus → Ankh → Auge → Sonne","scarab-ankh-eye-sun"],["Ankh → Skarabäus → Sonne → Auge","ankh-scarab-sun-eye"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveSecretMechanism(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Vier Zahnräder warten auf die richtige Ordnung.");return true;
+}
+function resolveSecretMechanism(order){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-05")return false;
+ if(!["sun-eye-scarab-ankh","eye-sun-ankh-scarab","scarab-ankh-eye-sun","ankh-scarab-sun-eye"].includes(order))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-05"))return false;
+ state.resolvedSurprises.push("W1-05");state.activeSurprise=null;
+ if(order==="sun-eye-scarab-ankh"){
+  addSpecialItem("artifacts","pharaoh-gear-artifact");
+  recordWorldDecision("W1-05","mechanism-opened");
+  $("challenge").innerHTML="<h3>Die Zahnräder greifen ineinander</h3><p>Mit einem tiefen Knirschen drehen sich alle vier Räder. Eine verborgene Lade öffnet sich. Darin liegt ein kleines Zahnrad-Artefakt, das später einen alten Mechanismus in einer anderen Welt in Gang setzen könnte.</p>";
+  setStatus("Der Mechanismus ist geöffnet. Du erhältst ein Zahnrad-Artefakt.");
+  addLog("Geheimer Mechanismus: Rätsel gelöst, Zahnrad-Artefakt erhalten.");
+ }else{
+  recordWorldDecision("W1-05","mechanism-jammed");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Der Mechanismus blockiert</h3><p>Die Zahnräder geraten gegeneinander und bleiben mit einem lauten Knall stehen. Ein Splitter trifft dich, bevor du zurückweichen kannst. Du verlierst ein Leben. Der Mechanismus verriegelt sich.</p>";
+  setStatus("Die Zahnräder blockieren – ein Leben verloren. Verbleibend: "+state.lives+".");
+  addLog("Geheimer Mechanismus: falsche Reihenfolge, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
