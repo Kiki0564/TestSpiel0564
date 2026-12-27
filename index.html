@@ -333,14 +333,16 @@ function boardCell(i,cols,rows,mission){
  const forkIndex=types.indexOf("fork");
  if(forkIndex>=0&&i>=forkIndex){
   const origin=path[forkIndex]||{x:Math.floor(cols/2),y:0};
-  const leftX=origin.x-1;
-  const rightX=origin.x+1;
+  const merge={x:origin.x,y:origin.y+2};
   if(i===forkIndex)return origin;
-  if(i===forkIndex+1)return {x:leftX,y:origin.y+1};
-  if(i===forkIndex+2)return {x:rightX,y:origin.y+1};
-  if(i===forkIndex+3)return {x:origin.x,y:origin.y+2};
+  if(i===forkIndex+1)return {x:origin.x-1,y:origin.y+1};
+  if(i===forkIndex+2)return {x:origin.x+1,y:origin.y+1};
+  if(i===forkIndex+3)return merge;
   const base=path[i]||{x:i%cols,y:Math.floor(i/cols)};
-  return {x:base.x,y:base.y+3};
+  const mergeBase=path[forkIndex+3]||{x:merge.x,y:merge.y};
+  const shiftX=merge.x-mergeBase.x;
+  const shiftY=merge.y-mergeBase.y;
+  return {x:base.x+shiftX,y:base.y+shiftY};
  }
  return path[i]||{x:i%cols,y:Math.floor(i/cols)};
 }
