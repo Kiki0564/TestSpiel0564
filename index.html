@@ -922,6 +922,48 @@ function resolvePoisonGarden(order){
  }
  render();save();return true;
 }
+function showJungleBridge(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-04";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Die Hängebrücke hast du bereits überwunden.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Die zerbrochene Hängebrücke";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Vor dir spannt sich eine alte Hängebrücke über eine tiefe Schlucht. Mehrere Bretter fehlen, und die Seile knarren im Wind. Am Rand liegen Lianen und lange Äste. Auf der anderen Seite erkennst du einen schmalen Pfad. Du kannst die Brücke reparieren, einen riskanten Sprung versuchen oder einen längeren Weg durch das Dickicht suchen."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie kommst du auf die andere Seite?";$("challenge").append(q);
+ const choices=[["Die Brücke mit Lianen reparieren","repair"],["Über die Lücken springen","jump"],["Den Umweg durchs Dickicht nehmen","detour"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveJungleBridge(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Die Schlucht ist tief. Wähle deinen Weg mit Bedacht.");return true;
+}
+function resolveJungleBridge(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-04")return false;
+ if(!["repair","jump","detour"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-04"))return false;
+ state.resolvedSurprises.push("W2-04");state.activeSurprise=null;
+ if(choice==="repair"){
+  addSpecialItem("artifacts","jungle-vine-grapnel");
+  recordWorldDecision("W2-04","bridge-repaired");
+  $("challenge").innerHTML="<h3>Ein sicherer Übergang</h3><p>Du verflechtest die Lianen zu einem festen Halteseil und befestigst die losen Bretter. Die Brücke hält. Auf der anderen Seite löst du einen besonders festen Lianenhaken aus der Verankerung und nimmst ihn als Kletter-Artefakt mit.</p>";
+  setStatus("Die Brücke ist repariert. Du erhältst einen Lianenhaken.");
+  addLog("Zerbrochene Hängebrücke: repariert, Lianenhaken erhalten.");
+ }else if(choice==="jump"){
+  recordWorldDecision("W2-04","risky-jump");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Ein gefährlicher Sprung</h3><p>Du nimmst Anlauf und springst über die größte Lücke. Du erreichst die andere Seite, schlägst aber hart auf und verletzt dich. Du verlierst ein Leben.</p>";
+  setStatus("Du schaffst den Sprung, verlierst aber ein Leben. Verbleibend: "+state.lives+".");
+  addLog("Zerbrochene Hängebrücke: Sprung geschafft, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }else{
+  recordWorldDecision("W2-04","detour");
+  $("challenge").innerHTML="<h3>Der lange Weg</h3><p>Du folgst einem schmalen Pfad durch dichtes Farnkraut. Der Umweg kostet Zeit, doch du erreichst die andere Seite unverletzt. Zwischen den Bäumen bleibt die alte Brücke zurück.</p>";
+  setStatus("Der Umweg war sicher. Du gehst ohne Verlust weiter.");
+  addLog("Zerbrochene Hängebrücke: sicheren Umweg genommen.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
