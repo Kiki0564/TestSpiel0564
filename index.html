@@ -406,7 +406,7 @@ function answer(i){
   if((p.hintsShown||0)>=3){outcome="Keine Belohnung: Du hast alle drei Hinweise verwendet. Das Rätsel ist trotzdem richtig gelöst.";}else{
   const roll=Math.random();
   if(roll<0.38){state.relics++;outcome="Belohnung: Du findest ein Relikt!";}
-  else if(roll<0.63){state.lives=Math.min(5,state.lives+1);outcome="Belohnung: Du erhältst ein zusätzliches Leben. Leben: "+state.lives+".";}
+  else if(roll<0.63){state.lives=state.lives+1;outcome="Belohnung: Du erhältst ein zusätzliches Leben. Leben: "+state.lives+".";}
   else if(roll<0.88){const n=moveBy(1+Math.floor(Math.random()*3));outcome=n>0?"Belohnung: Ein geheimer Durchgang bringt dich "+n+" Feld(er) vorwärts – auf Feld "+state.pos+".":"Belohnung: Der Weg ist frei, aber du bist bereits am Ende des Pfades.";}
   else outcome="Belohnung: Du hast das Rätsel ohne weitere Gefahr gemeistert. Du darfst stehen bleiben.";
   }
@@ -470,10 +470,10 @@ function land(){$("answerFeedback").textContent="";$("challenge").innerHTML="";c
   if(worldIndex===1){title="Sonnenscheibe des Pharaos";state.relics++;desc="Die uralte Scheibe öffnet ein verborgenes Fach. Du erhältst ein Relikt.";status="Die Sonnenscheibe schenkt dir ein Relikt."}
   else if(worldIndex===2){title="Lianenbrücke";state.pos=Math.min(types.length-1,state.pos+2);desc="Eine kräftige Liane trägt dich zwei Felder nach vorn.";status="Die Lianenbrücke bringt dich zwei Felder weiter."}
   else if(worldIndex===3){title="Wächter der Schatten";state.lives=Math.max(0,state.lives-1);desc="Der steinerne Wächter erwacht. Du verlierst ein Leben.";status="Der Schattenwächter kostet dich ein Leben."}
-  else if(worldIndex===4){title="Luftblase";state.lives=Math.min(5,state.lives+1);desc="In einer geschützten Kuppel findest du neue Kraft. Du erhältst ein Leben.";status="Die Luftblase schenkt dir ein Leben."}
+  else if(worldIndex===4){title="Luftblase";state.lives=state.lives+1;desc="In einer geschützten Kuppel findest du neue Kraft. Du erhältst ein Leben.";status="Die Luftblase schenkt dir ein Leben."}
   else if(worldIndex===5){title="Eisrutsche";state.pos=Math.max(0,state.pos-2);desc="Eine glatte Eisbahn trägt dich zwei Felder zurück.";status="Die Eisrutsche wirft dich zwei Felder zurück."}
   else if(worldIndex===6){title="Goldene Opfergabe";state.relics++;desc="Eine goldene Statue gibt ein verborgenes Relikt frei.";status="Die goldene Opfergabe schenkt dir ein Relikt."}
-  else if(worldIndex===7){title="Kristallquelle";state.lives=Math.min(5,state.lives+1);desc="Ein leuchtender Kristall stärkt dich. Du erhältst ein Leben.";status="Die Kristallquelle schenkt dir ein Leben."}
+  else if(worldIndex===7){title="Kristallquelle";state.lives=state.lives+1;desc="Ein leuchtender Kristall stärkt dich. Du erhältst ein Leben.";status="Die Kristallquelle schenkt dir ein Leben."}
   else{title="Tor zwischen den Welten";const jump=1+Math.floor(Math.random()*3);state.pos=Math.min(types.length-1,state.pos+jump);desc="Das Portal versetzt dich "+(state.pos-old)+" Felder nach vorn.";status="Das Portal bringt dich auf Feld "+state.pos+"."}
   $("challenge").innerHTML="<h3>"+title+"</h3><p>"+desc+"</p>";setStatus(status);addLog(title+": "+desc);render();if(state.pos!==old)land();
  }
