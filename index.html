@@ -672,6 +672,47 @@ function resolveMysteriousScroll(choice){
  }
  render();save();return true;
 }
+function showUndergroundOasis(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-08";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Die unterirdische Oase hast du bereits besucht.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Die unterirdische Oase";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Hinter einer Felsspalte öffnet sich eine verborgene Höhle. In ihrer Mitte liegt eine stille Oase: klares Wasser, grüne Palmen und ein kleiner steinerner Altar. Die Luft ist kühl, und zum ersten Mal seit langer Zeit kannst du verschnaufen. Du darfst dich ausruhen, den Altar untersuchen oder nur einen Hinweis mitnehmen."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie nutzt du diesen unerwarteten Zufluchtsort?";$("challenge").append(q);
+ const choices=[["Am Wasser ausruhen","rest"],["Den steinernen Altar untersuchen","altar"],["Den Ort vorsichtig erkunden und weiterziehen","clue"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveUndergroundOasis(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Die Oase bietet dir eine seltene Gelegenheit. Wähle.");return true;
+}
+function resolveUndergroundOasis(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-08")return false;
+ if(!["rest","altar","clue"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-08"))return false;
+ state.resolvedSurprises.push("W1-08");state.activeSurprise=null;
+ if(choice==="rest"){
+  const before=state.lives;state.lives=Math.min(3,state.lives+1);
+  recordWorldDecision("W1-08",state.lives>before?"rested-and-healed":"rested-at-full-lives");
+  $("challenge").innerHTML="<h3>Neue Kraft</h3><p>Du trinkst vom klaren Wasser und ruhst dich aus. Deine Kräfte kehren zurück. "+(state.lives>before?"Du erhältst ein Leben zurück.":"Du bist bereits bei voller Lebenskraft und fühlst dich dennoch erholt.")+"</p>";
+  setStatus(state.lives>before?"Die Oase stellt ein Leben wieder her.":"Du bist bereits bei voller Lebenskraft.");
+  addLog("Unterirdische Oase: ausgeruht; Leben "+before+" → "+state.lives+".");
+ }else if(choice==="altar"){
+  addSpecialItem("relics","oasis-water-relic");
+  recordWorldDecision("W1-08","altar-investigated");
+  $("challenge").innerHTML="<h3>Das Relikt des Wassers</h3><p>Auf dem Altar entdeckst du eine kleine Phiole, die mit dem Wasser der Oase gefüllt ist. Sie schimmert im Licht. Du bewahrst sie als besonderes Relikt auf.</p>";
+  setStatus("Du erhältst das Relikt des Oasenwassers.");
+  addLog("Unterirdische Oase: Wasserrelikt gefunden.");
+ }else{
+  recordWorldDecision("W1-08","clue-taken");
+  $("challenge").innerHTML="<h3>Ein Hinweis im Fels</h3><p>Auf der Rückseite einer Säule entdeckst du eine Karte mit drei Zeichen: Sonne, Wasser und Stern. Darunter steht: „Folge nicht dem lautesten Weg, sondern dem, der sich erinnert.“ Du prägst dir den Hinweis ein und ziehst weiter.</p>";
+  setStatus("Du nimmst einen rätselhaften Hinweis mit.");
+  addLog("Unterirdische Oase: Hinweis auf Sonne, Wasser und Stern entdeckt.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
