@@ -157,7 +157,7 @@ function makePuzzle(){
  const level=Math.min(5,1+Math.floor(state.mission/2)+Math.floor(state.relics/4));
  const id=++puzzleSerial;const minPick=level>=4?8:level===3?6:level===2?4:0;const maxPick=level===1?11:15;let seen=Array.isArray(state.puzzleKindsSeen)?state.puzzleKindsSeen:[];let candidates=Array.from({length:maxPick-minPick+1},(_,i)=>i+minPick).filter(n=>!seen.includes(n));if(!candidates.length){seen=[];candidates=Array.from({length:maxPick-minPick+1},(_,i)=>i+minPick);}let pick=candidates[Math.floor(Math.random()*candidates.length)];if(state.lastPuzzlePick===pick&&candidates.length>1)pick=candidates[(candidates.indexOf(pick)+1)%candidates.length];seen.push(pick);state.puzzleKindsSeen=seen;state.lastPuzzlePick=pick;
  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
- const numericOptions=(answer,wrong)=>{const values=[answer];for(const n of wrong){if(!values.includes(n))values.push(n);}let delta=1;while(values.length<4){const n=answer+delta;if(!values.includes(n))values.push(n);delta++;}return shuffle(values).map(String);};
+ const numericOptions=(answer,wrong)=>{const values=[answer];for(const n of wrong){if(!values.includes(n))values.push(n);}let delta=1;while(values.length<4){const n=answer+delta;if(!values.includes(n))values.push(n);delta++;}return shuffle(values);};
  let p;
  if(pick===0){
   const step=2+Math.floor(Math.random()*5),start=3+Math.floor(Math.random()*8),seq=[start,start+step,start+2*step];
