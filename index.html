@@ -1201,6 +1201,49 @@ function resolveMemoryFlower(choice){
  }
  render();save();return true;
 }
+function showMirrorGuardian(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W3-01";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Dem Spiegelwächter bist du bereits begegnet.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der Spiegelwächter";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Am Eingang einer dunklen Burg steht eine Gestalt aus spiegelndem Glas. Ihr Gesicht zeigt nicht deines, sondern eine fremde Version deiner selbst. „Nur wer seinem eigenen Bild begegnet, darf passieren“, sagt sie. Du kannst sie nach ihrem Geheimnis fragen, den Spiegel berühren oder versuchen, ihn zu zerschlagen."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie begegnest du dem Spiegelwächter?";$("challenge").append(q);
+ const choices=[["Den Wächter nach seinem Geheimnis fragen","question"],["Die spiegelnde Oberfläche berühren","touch"],["Den Spiegel zerstören","destroy"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveMirrorGuardian(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Der Spiegelwächter wartet auf deine Reaktion.");return true;
+}
+function resolveMirrorGuardian(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W3-01")return false;
+ if(!["question","touch","destroy"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W3-01"))return false;
+ state.resolvedSurprises.push("W3-01");state.activeSurprise=null;
+ if(choice==="question"){
+  addSpecialItem("fragments","mirror-truth-fragment");
+  recordWorldDecision("W3-01","mirror-questioned");
+  $("challenge").innerHTML="<h3>Die Wahrheit im Spiegel</h3><p>Du fragst, was der Wächter bewacht. Im Spiegel erscheint ein verborgenes Zeichen: Er schützt nicht die Tür, sondern die Wahrheit über jene, die hindurchgehen. Das Zeichen löst sich als Fragment aus dem Glas.</p>";
+  setStatus("Du erhältst ein Fragment der Spiegelwahrheit.");
+  addLog("Spiegelwächter: befragt, Wahrheitsfragment erhalten.");
+ }else if(choice==="touch"){
+  addSpecialItem("relics","mirror-reflection-relic");
+  recordWorldDecision("W3-01","mirror-touched");
+  $("challenge").innerHTML="<h3>Ein Blick hinter das Bild</h3><p>Du legst die Hand auf die kalte Oberfläche. Für einen Augenblick siehst du einen möglichen Weg vor dir. Als du die Hand zurückziehst, bleibt ein kleiner, glänzender Splitter zurück, der deine Bewegungen einen Herzschlag voraus zu spiegeln scheint.</p>";
+  setStatus("Du erhältst das Spiegelrelikt.");
+  addLog("Spiegelwächter: Oberfläche berührt, Spiegelrelikt erhalten.");
+ }else{
+  recordWorldDecision("W3-01","mirror-destroyed");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Der zerbrochene Wächter</h3><p>Du schlägst gegen das Glas. Der Wächter zerfällt in unzählige Splitter, doch ein scharfer Schwall spiegelnder Scherben trifft dich. Du verlierst ein Leben. Der Durchgang ist frei, aber das Spiegelbild ist für immer verstummt.</p>";
+  setStatus("Der Spiegel ist zerstört, doch du verlierst ein Leben. Verbleibend: "+state.lives+".");
+  addLog("Spiegelwächter: zerstört, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
