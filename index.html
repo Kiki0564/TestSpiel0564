@@ -47,6 +47,20 @@ button:disabled{opacity:.45}
 .picker{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.65rem}
 .picker button{min-width:44px;min-height:42px;padding:.2rem;font-size:1.3rem;display:inline-flex;align-items:center;justify-content:center}.picker button img{display:block;width:36px;height:36px;object-fit:contain}
 .picker button[aria-pressed=true]{background:#fff;color:#111;border:3px double #111;outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 1px #111}
+/* Weltcharaktere: monochrome Feldrahmen und Oberflächen */
+.board.world-1 .cell{border-radius:3px;border-width:2px}
+.board.world-2 .cell{border-radius:16px 4px;border-style:dashed}
+.board.world-3 .cell{border:3px double #111;border-radius:2px}
+.board.world-4 .cell{border-radius:18px 18px 4px 4px;border-style:double}
+.board.world-5 .cell{border-radius:18px 2px;border-style:solid;border-width:2px 1px 3px}
+.board.world-6 .cell{border-radius:2px;border-style:double;border-width:4px}
+.board.world-7 .cell{border-radius:50% 50% 4px 4px;border-style:dashed}
+.board.world-8 .cell{border:3px double #111;border-radius:50% 4px 50% 4px}
+.board.world-2 .cell.done,.board.world-7 .cell.done{background:repeating-linear-gradient(45deg,#fff 0 6px,#ddd 6px 8px)}
+.board.world-3 .cell.done,.board.world-6 .cell.done{background:repeating-linear-gradient(90deg,#fff 0 7px,#e2e2e2 7px 9px)}
+.board.world-4 .cell.done{background:repeating-linear-gradient(0deg,#fff 0 7px,#ddd 7px 9px)}
+.board.world-5 .cell.done{background:repeating-linear-gradient(135deg,#fff 0 8px,#ddd 8px 10px)}
+.board.world-8 .cell.done{background:repeating-linear-gradient(45deg,#fff 0 5px,#ccc 5px 7px)}
 .world-art{border:2px solid #111;border-radius:10px;margin-top:.8rem;padding:.7rem;background:#fff}
 .world-art svg{display:block;width:100%;height:auto;max-height:170px}
 footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:#333;font-size:.85rem}
@@ -310,6 +324,7 @@ function boardCell(i,cols,rows,mission){
 function render(){
  $("position").textContent=state.pos===0?"Start":String(state.pos);$("relics").textContent=state.relics;$("lives").textContent=state.lives;$("dieTop").textContent=state.lastDie?["","⚀","⚁","⚂","⚃","⚄","⚅"][state.lastDie]: "–";
  const board=$("board");board.innerHTML="";
+ const world=Math.floor((state.mission-1)/5)+1;board.className="board world-"+world;
  const cols=window.matchMedia("(max-width:650px)").matches?5:8;const rows=Math.ceil(types.length/cols);board.style.setProperty("--board-cols",cols);
  board.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
  types.forEach((type,i)=>{const d=document.createElement("div");const pt=boardCell(i,cols,rows,state.mission);d.style.gridColumn=String(pt.x+1);d.style.gridRow=String(pt.y+1);d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");d.setAttribute("aria-label",i===0?"Startfeld": "Feld "+i+": "+labels[type]);
