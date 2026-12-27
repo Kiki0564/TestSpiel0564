@@ -104,7 +104,7 @@ const missionExtraObjectives=[
  {kind:"puzzle",text:"Zusatzauftrag: Löse mindestens ein Rätsel."},
  {kind:"world",text:"Zusatzauftrag: Aktiviere das besondere Weltzeichen."},
  {kind:"event",text:"Zusatzauftrag: Ziehe mindestens eine Ereigniskarte."},
- {kind:"boss",text:"Zusatzauftrag: Besiege den Weltenwächter."}
+ {kind:"boss",text:"Weltprüfung: Sammle mindestens drei Relikte und besiege anschließend den Weltenwächter am Tempel."}
 ];
 function objectiveFor(mission){return missionExtraObjectives[(mission-1)%5];}
 function objectiveComplete(){const o=objectiveFor(state.mission);if(state.relics<3)return false;if(o.kind==="puzzle")return (state.puzzlesSolved||0)>=1;if(o.kind==="world")return state.worldPowerUsed===true;if(o.kind==="event")return (state.eventsDrawn||0)>=1;if(o.kind==="boss")return true;return true;}
