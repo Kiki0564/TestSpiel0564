@@ -1001,6 +1001,46 @@ function resolveNatureAltar(order){
  }
  render();save();return true;
 }
+function showMysteriousWanderer(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-06";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Dem geheimnisvollen Wanderer bist du bereits begegnet.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der geheimnisvolle Wanderer";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Zwischen den Lianen tritt ein alter Wanderer hervor. Sein Mantel ist mit Blättern bedeckt, und an seinem Gürtel hängt eine Karte des Dschungels. „Ich kenne einen Weg, den kaum jemand findet“, sagt er. „Aber Vertrauen muss verdient werden.“ Er bietet dir an, seine Karte zu zeigen, wenn du ihm zuhörst. Du kannst ihm vertrauen, höflich ablehnen oder so tun, als würdest du zustimmen, während du selbst nach Hinweisen suchst."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie begegnest du dem Wanderer?";$("challenge").append(q);
+ const choices=[["Ihm vertrauen und zuhören","trust"],["Höflich ablehnen","refuse"],["Ihm etwas vorspielen und selbst nach Hinweisen suchen","deceive"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveMysteriousWanderer(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Der Wanderer wartet auf deine Entscheidung.");return true;
+}
+function resolveMysteriousWanderer(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-06")return false;
+ if(!["trust","refuse","deceive"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-06"))return false;
+ state.resolvedSurprises.push("W2-06");state.activeSurprise=null;
+ if(choice==="trust"){
+  addSpecialItem("fragments","wanderer-hidden-path-fragment");
+  recordWorldDecision("W2-06","wanderer-trusted");
+  $("challenge").innerHTML="<h3>Ein geteiltes Geheimnis</h3><p>Du hörst dem Wanderer aufmerksam zu. Er zeigt dir auf seiner Karte einen Pfad, der auf keiner gewöhnlichen Karte verzeichnet ist. Bevor er weiterzieht, überlässt er dir eine abgezeichnete Ecke der Karte. Das Fragment könnte dir später helfen, verborgene Wege zu erkennen.</p>";
+  setStatus("Du hast sein Vertrauen gewonnen und erhältst ein Kartenfragment.");
+  addLog("Geheimnisvoller Wanderer: Vertrauen geschenkt, Kartenfragment erhalten.");
+ }else if(choice==="refuse"){
+  recordWorldDecision("W2-06","wanderer_refused");
+  $("challenge").innerHTML="<h3>Getrennte Wege</h3><p>Du bedankst dich, lehnst das Angebot aber ab. Der Wanderer nickt, ohne beleidigt zu wirken. „Manche Wege muss man allein finden“, sagt er und verschwindet zwischen den Bäumen. Du gehst ohne Verlust weiter.</p>";
+  setStatus("Du hast höflich abgelehnt. Es entsteht dir kein Nachteil.");
+  addLog("Geheimnisvoller Wanderer: Angebot höflich abgelehnt.");
+ }else{
+  recordWorldDecision("W2-06","wanderer_deceived");
+  $("challenge").innerHTML="<h3>Ein wachsamer Blick</h3><p>Du spielst Interesse vor und suchst nebenbei nach Hinweisen. Der Wanderer bemerkt deinen Versuch, lächelt nur und klappt seine Karte zu. Dennoch entdeckst du im feuchten Boden eine Reihe alter Fußspuren. Du gehst ohne Belohnung, aber auch ohne Schaden weiter.</p>";
+  setStatus("Der Wanderer lässt sich nicht täuschen. Du hast jedoch eigene Spuren entdeckt.");
+  addLog("Geheimnisvoller Wanderer: Täuschungsversuch erkannt, Spuren entdeckt.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
