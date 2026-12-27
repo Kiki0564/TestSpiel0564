@@ -220,7 +220,7 @@ const worldArt=[
 '<svg viewBox="0 0 720 150" role="img" aria-label="Tor der Ewigkeit mit Sternen"><path d="M230 130V65a130 130 0 0 1 260 0v65M275 130V65a85 85 0 0 1 170 0v65M0 130H720" fill="none" stroke="#111" stroke-width="5"/><path d="M360 28l9 23 25 2-19 16 6 24-21-13-21 13 6-24-19-16 25-2Z" fill="none" stroke="#111" stroke-width="3"/><g fill="none" stroke="#111" stroke-width="3"><path d="M100 25v30m-15-15h30M600 20v35m-18-17h36M145 90v22m-11-11h22M565 90v22m-11-11h22"/></g></svg>'
 ];
 function updateMissionHeading(){const n=((state.mission-1)%missionNames.length);const world=Math.floor((state.mission-1)/5);$("missionTitle").textContent="Mission "+state.mission+": "+missionNames[n];$("missionText").textContent=missionBriefs[n];$("worldArt").innerHTML=worldArt[world];document.title=missionNames[n]+" – Chroniken der vergessenen Welten";}
-function save(){state.puzzleSerial=puzzleSerial;state.types=types;state.cardBag=cardBag;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
+function save(){state.puzzleSerial=puzzleSerial;state.types=types;state.cardBag=cardBag;state.activePuzzle=activePuzzle;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;$("answerFeedback").textContent="";}
 function boardCell(i,cols,rows,mission){
@@ -263,8 +263,8 @@ function drawCard(){
  else setStatus("Ereigniskarte gelesen. Es gibt keine weitere Bewegung.");
  addLog("Ereigniskarte: "+c[0]+".");render();save();
 }
-function showPuzzle(){
- $("answerFeedback").textContent="";const p=makePuzzle();activePuzzle=p;
+function showPuzzle(restoredPuzzle){
+ $("answerFeedback").textContent="";const p=restoredPuzzle||makePuzzle();activePuzzle=p;
  $("challenge").innerHTML="";
  const h=document.createElement("h3");h.textContent=p.kind+" · Stufe "+p.level;$("challenge").append(h);
  const q=document.createElement("p");q.textContent=p.prompt;$("challenge").append(q);
@@ -285,7 +285,7 @@ function showHint(){
  const box=$("hintBox");if(!box)return;
  const shown=Number(box.dataset.shown||0);
  if(shown>=activePuzzle.hints.length){box.hidden=false;box.innerHTML="<strong>Letzter Hinweis</strong>"+activePuzzle.hints[activePuzzle.hints.length-1];return;}
- box.hidden=false;box.dataset.shown=String(shown+1);
+ box.hidden=false;box.dataset.shown=String(shown+1);activePuzzle.hintsShown=shown+1;save();
  const h=document.createElement("strong");h.textContent="Hinweis "+(shown+1)+" von 3";box.innerHTML="";box.append(h,document.createTextNode(activePuzzle.hints[shown]));
  const btn=$("hintButton");if(btn)btn.textContent=shown===2?"Hinweis erneut anzeigen":"Nächsten Hinweis anzeigen";
 }
@@ -361,8 +361,8 @@ $("roll").addEventListener("click",()=>{if(state.lives<=0||state.movesLeft>0||ac
 $("draw").onclick=drawCard;
 $("reset").onclick=()=>{state.pos=0;state.visited=[];activePuzzle=null;$("challenge").innerHTML="<h3>Zurück am Start</h3><p>Deine gesammelten Relikte und Leben bleiben erhalten.</p>";render();save();setStatus("Deine Figur steht wieder auf dem Startfeld.");};
 $("newGame").onclick=()=>{if(!confirm("Ein neues Abenteuer beginnen? Der bisherige Spielstand wird vollständig gelöscht und Mission 1 beginnt."))return;try{localStorage.removeItem("forgottenWorldsSave");}catch(e){}const chosenPiece=state.piece;state={pos:0,relics:0,lives:3,visited:[],mission:1,piece:chosenPiece,puzzleSerial:0,gameSeed:freshSeed(),types:[],lastDie:"–"};state.trackLength=trackLengthFor(1,state.gameSeed);state.types=makeTrack(1,state.gameSeed);types=state.types;puzzleSerial=0;activePuzzle=null;cardBag=[];$("roll").disabled=false;$("draw").disabled=false;$("challenge").innerHTML="<h3>Dein Abenteuer beginnt</h3><p>Mission 1: Das Tal der Pharaonen. Finde drei Relikte und erreiche den Tempel.</p>";$("log").innerHTML="<li>Neues Abenteuer gestartet – Mission 1.</li>";$("answerFeedback").textContent="";$("dieResult").textContent="Letzter Würfelwurf: –";render();updateMissionHeading();save();setStatus("Neues Abenteuer: Mission 1 beginnt.");};
-const saved=localStorage.getItem("forgottenWorldsSave");if(saved){try{state={...state,...JSON.parse(saved)};puzzleSerial=state.puzzleSerial||0;cardBag=Array.isArray(state.cardBag)?state.cardBag:[];if(!state.gameSeed)state.gameSeed=freshSeed();if(!state.trackLength)state.trackLength=trackLengthFor(state.mission||1,state.gameSeed);}catch(e){}}
-if(!Array.isArray(state.worldUsed))state.worldUsed=[];if(!Array.isArray(state.types)||state.types.length!==state.trackLength){state.types=makeTrack(state.mission||1,state.gameSeed);}types=state.types;renderPicker();render();updateMissionHeading();if(state.lives<=0){gameOver();}
+const saved=localStorage.getItem("forgottenWorldsSave");if(saved){try{state={...state,...JSON.parse(saved)};activePuzzle=state.activePuzzle||null;puzzleSerial=state.puzzleSerial||0;cardBag=Array.isArray(state.cardBag)?state.cardBag:[];if(!state.gameSeed)state.gameSeed=freshSeed();if(!state.trackLength)state.trackLength=trackLengthFor(state.mission||1,state.gameSeed);}catch(e){}}
+if(!Array.isArray(state.worldUsed))state.worldUsed=[];if(!Array.isArray(state.types)||state.types.length!==state.trackLength){state.types=makeTrack(state.mission||1,state.gameSeed);}types=state.types;renderPicker();render();updateMissionHeading();if(state.lives<=0){gameOver();}else if(activePuzzle&&!activePuzzle.answered&&types[state.pos]==="puzzle"){showPuzzle(activePuzzle);const hb=$("hintBox");if(hb&&activePuzzle.hintsShown){for(let h=0;h<activePuzzle.hintsShown;h++)showHint();}}
 })();
 </script>
 </body></html>
