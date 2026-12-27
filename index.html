@@ -397,6 +397,47 @@ function rollSurpriseForMission(random=Math.random){
  state.surpriseMission=state.mission;state.surpriseHistory.push(chosen[0]);save();
  return {id:chosen[0],title:chosen[1],rarity:chosen[2],world:pool.world,worldName:pool.name};
 }
+function showPharaohGrave(){
+ ensureSurpriseData();
+ if(campaignLocked()||state.missionComplete){return false;}
+ const eventId="W1-01";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Dieses Grab wurde in deiner Kampagne bereits erforscht.");return false;}
+ state.activeSurprise=eventId;save();
+ $("answerFeedback").textContent="";
+ $("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Grab des vergessenen Pharaos";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Eine steinerne Tür versperrt die Grabkammer. Vier Hieroglyphen müssen in die richtige Reihenfolge gebracht werden: Sonne, Auge, Skarabäus und Ankh. Eine Inschrift verrät: Das Leben beginnt mit dem Licht, wird erkannt, verwandelt sich und findet schließlich seinen ewigen Atem.";$("challenge").append(story);
+ const question=document.createElement("p");question.textContent="Welche Reihenfolge ist richtig?";$("challenge").append(question);
+ const options=[["Sonne → Auge → Skarabäus → Ankh","Sonne → Auge → Skarabäus → Ankh"],["Auge → Sonne → Ankh → Skarabäus","Auge → Sonne → Ankh → Skarabäus"],["Skarabäus → Ankh → Sonne → Auge","Skarabäus → Ankh → Sonne → Auge"],["Ankh → Skarabäus → Auge → Sonne","Ankh → Skarabäus → Auge → Sonne"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ options.forEach((option,index)=>{const btn=document.createElement("button");btn.type="button";btn.textContent=option[0];btn.onclick=()=>resolvePharaohGrave(index===0);wrap.append(btn);});
+ $("challenge").append(wrap);
+ setStatus("Das Grab wartet auf die richtige Hieroglyphenfolge.");
+ return true;
+}
+function resolvePharaohGrave(correct){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-01")return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-01"))return false;
+ state.resolvedSurprises.push("W1-01");state.activeSurprise=null;
+ if(correct){
+  addSpecialItem("fragments","pharaoh-grave-fragment");
+  recordWorldDecision("W1-01","solved");
+  $("challenge").innerHTML="<h3>Das Grab öffnet sich</h3><p>Die Hieroglyphen leuchten auf. Hinter der Tür findest du ein altes Fragment mit dem Siegel des Pharaos. Es könnte in einer späteren Welt von Bedeutung sein.</p>";
+  setStatus("Rätsel gelöst: Ein geheimes Fragment wurde gefunden.");
+  addLog("Grab des vergessenen Pharaos: Rätsel gelöst, Fragment erhalten.");
+ }else{
+  recordWorldDecision("W1-01","failed");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Die Grabkammer erwacht</h3><p>Die Reihenfolge war falsch. Ein steinerner Wächter schlägt aus dem Dunkel zu. Du verlierst ein Leben. Das Grab schließt sich wieder.</p>";
+  setStatus("Falsche Reihenfolge – ein Leben verloren. Verbleibend: "+state.lives+".");
+  addLog("Grab des vergessenen Pharaos: Rätsel verfehlt, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
