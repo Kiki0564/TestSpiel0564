@@ -138,7 +138,8 @@ const cards=[
  ["Altes Amulett","Ein Amulett schützt dich. Du erhältst ein Leben.","heal",1],
  ["Geheimtür","Du entdeckst einen kurzen Durchgang und ziehst 2 Felder vor.","move",2],
  ["Einsturz","Steine versperren den Weg. Du verlierst ein Leben.","life",-1],
- ["Leere Truhe","Die Truhe ist leer. Diesmal findest du nichts.","none",0]
+ ["Leere Truhe","Die Truhe ist leer. Diesmal findest du nichts.","none",0],
+ ["Erwachen des Weltzeichens","Ein verborgenes Zeichen deiner Welt erwacht. Du erhältst die besondere Kraft dieser Welt.","world",1]
 ];
 const worldEventCards=[
  [["Sandsturm","Ein Sandsturm treibt dich 2 Felder zurück.","move",-2],["Skarabäus-Siegel","Ein heiliger Skarabäus schenkt dir ein Relikt.","relic",1],["Grabkammerfalle","Eine Steinplatte löst aus. Du verlierst ein Leben.","life",-1],["Sonnenaltar","Der Sonnenaltar heilt dich um ein Leben.","heal",1],["Staubschleier","Eine dichte Staubwolke nimmt dir die Sicht. Dein nächster Zug entfällt.","skip",0],["Wackelnde Grabplatte","Die Platte kippt. Du rutschst 1 Feld zurück.","move",-1],["Leere Sarkophagnische","Der Sarkophag ist leer. Diesmal geschieht nichts.","none",0]],
@@ -375,6 +376,7 @@ function drawCard(){
  else if(c[2]==="heal"){state.lives=state.lives+1;setStatus("Du erhältst ein Leben. Insgesamt: "+state.lives+".");}
  else if(c[2]==="shield"){state.shields=(state.shields||0)+1;setStatus("Du erhältst ein Schutzschild. Du kannst es vor einer Falle aktivieren.");addLog("Schutzschild gefunden.");}
  else if(c[2]==="compass"){state.compasses=(state.compasses||0)+1;setStatus("Du erhältst einen Kompass. Du kannst damit die nächsten drei Felder erkunden.");addLog("Kompass gefunden.");}
+ else if(c[2]==="world"){if(!Array.isArray(state.worldUsed))state.worldUsed=[];if(!state.worldUsed.includes("event-"+state.mission)){state.worldUsed.push("event-"+state.mission);const w=Math.floor((state.mission-1)/5)+1,before=state.pos;let title="",desc="";if(w===1){title="Sonnenscheibe des Pharaos";state.relics++;desc="Die Sonnenscheibe schenkt dir ein Relikt.";}else if(w===2){title="Lianenbrücke";state.pos=Math.min(types.length-1,state.pos+2);desc="Die Lianenbrücke trägt dich zwei Felder vorwärts.";}else if(w===3){title="Wächter der Schatten";state.lives=Math.max(0,state.lives-1);desc="Der Schattenwächter kostet dich ein Leben.";}else if(w===4){title="Luftblase";state.lives++;desc="Die Luftblase schenkt dir ein Leben.";}else if(w===5){title="Eisrutsche";state.pos=Math.max(0,state.pos-2);desc="Die Eisrutsche trägt dich zwei Felder zurück.";}else if(w===6){title="Goldene Opfergabe";state.relics++;desc="Du erhältst ein Relikt.";}else if(w===7){title="Kristallquelle";state.lives++;desc="Die Kristallquelle schenkt dir ein Leben.";}else{title="Tor zwischen den Welten";const jump=1+Math.floor(Math.random()*3);state.pos=Math.min(types.length-1,state.pos+jump);desc="Das Tor versetzt dich "+(state.pos-before)+" Felder vorwärts.";}setStatus("Weltzeichen durch Ereigniskarte aktiviert: "+title+". "+desc);$("dieResult").textContent="Ereigniskarte: "+title+". "+desc;if(state.pos!==before)land();if(state.lives<=0)gameOver();}else setStatus("Das Weltzeichen dieser Mission wurde bereits aktiviert.");}
  else if(c[2]==="skip"){state.skipNextTurn=true;$("dieResult").textContent="Die Ereigniskarte setzt deinen nächsten Zug aus.";setStatus("Du setzt deinen nächsten Zug aus. Beim nächsten Würfelversuch wird der Zug übersprungen.");}
  else setStatus("Ereigniskarte gelesen. Es gibt keine weitere Bewegung.");
  addLog("Ereigniskarte: "+c[0]+".");render();save();
