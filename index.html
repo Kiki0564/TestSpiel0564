@@ -333,13 +333,20 @@ function boardCell(i,cols,rows,mission){
  const forkIndex=types.indexOf("fork");
  if(forkIndex>=0&&i>=forkIndex){
   const origin=path[forkIndex]||{x:Math.floor(cols/2),y:0};
+  const occupied=new Set();
+  for(let n=0;n<path.length;n++)if(n!==forkIndex+1&&n!==forkIndex+2){const p=path[n];if(p)occupied.add(p.x+","+p.y);}
+  const candidates=[];
+  for(let y=origin.y;y<=origin.y+4;y++)for(let x=-2;x<=cols+2;x++){
+   const key=x+","+y;
+   if(!occupied.has(key))candidates.push({x,y,key,dist:Math.abs(x-origin.x)+Math.abs(y-origin.y)});
+  }
+  candidates.sort((a,b)=>a.dist-b.dist||a.y-b.y||a.x-b.x);
+  const first=candidates[0];
+  const second=candidates.find(p=>p.key!==first?.key&&p.x!==first?.x);
   if(i===forkIndex)return origin;
-  if(i===forkIndex+1)return {x:origin.x-1,y:origin.y+1};
-  if(i===forkIndex+2)return {x:origin.x+1,y:origin.y+1};
-  if(i===forkIndex+3)return {x:origin.x,y:origin.y+2};
-  const base=path[i]||{x:i%cols,y:Math.floor(i/cols)};
-  const mergeBase=path[forkIndex+4]||{x:origin.x,y:origin.y+3};
-  return {x:base.x+(origin.x-mergeBase.x),y:base.y+(origin.y+3-mergeBase.y)};
+  if(i===forkIndex+1)return first||{x:origin.x-1,y:origin.y+1};
+  if(i===forkIndex+2)return second||{x:origin.x+1,y:origin.y+1};
+  return path[i]||{x:i%cols,y:Math.floor(i/cols)};
  }
  return path[i]||{x:i%cols,y:Math.floor(i/cols)};
 }
