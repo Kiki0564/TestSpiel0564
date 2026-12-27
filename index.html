@@ -19,7 +19,7 @@ main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
 .stats{display:flex;gap:.5rem;flex-wrap:wrap}.stat.dice{font-size:1.2rem;background:#111;color:#fff;min-width:110px;text-align:center}
 .stat{border:1px solid var(--ink);border-radius:7px;padding:.35rem .6rem;font-weight:650;background:#fff}
 .world-title{font-size:1.25rem;font-weight:750;margin:0 0 .25rem}
-.board{display:grid;grid-template-columns:repeat(var(--board-cols,8),minmax(0,1fr));grid-auto-rows:minmax(58px,auto);gap:6px;margin:.9rem auto 0;padding:8px;box-sizing:border-box;width:100%;max-width:900px;align-items:stretch}
+.board{display:grid;grid-template-columns:repeat(var(--board-cols,8),minmax(0,1fr));grid-auto-rows:minmax(58px,auto);gap:4px;margin-top:.9rem;align-items:stretch}
 .cell{cursor:pointer;touch-action:manipulation;min-height:58px;overflow:hidden;border:1.5px solid var(--ink);border-radius:7px;padding:5px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:.78rem;position:relative}
 .cell .symbol{font-size:1.1rem;line-height:1.1;font-weight:800}
 .cell.selectable{border:3px double #111;background:#e8e8e8;cursor:pointer;font-weight:800}.cell:focus-visible{outline:3px solid #555;outline-offset:2px}.cell.current{outline:4px double var(--ink);outline-offset:-5px;background:repeating-linear-gradient(135deg,#fff 0 5px,#ccc 5px 7px)}
@@ -64,7 +64,7 @@ button:disabled{opacity:.45}
 .world-art{border:2px solid #111;border-radius:10px;margin-top:.8rem;padding:.7rem;background:#fff}
 .world-art svg{display:block;width:100%;height:auto;max-height:170px}
 footer{max-width:1100px;margin:auto;padding:0 1rem 1.5rem;color:#333;font-size:.85rem}
-@media(max-width:650px){.two{grid-template-columns:1fr}.board{gap:5px;padding:7px;margin-left:auto;margin-right:auto}.cell{min-height:58px;font-size:.68rem;padding:3px}.cell .symbol{font-size:1rem}.cell small{font-size:.58rem;line-height:1.05}}
+@media(max-width:650px){.two{grid-template-columns:1fr}.board{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cell{min-height:58px;font-size:.68rem;padding:3px}.cell .symbol{font-size:1rem}.cell small{font-size:.58rem;line-height:1.05}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
  .fork-map{border:2px solid #111;padding:12px;margin:12px 0;background:#fff;color:#111}.fork-origin,.fork-join{text-align:center;font-weight:800;border:2px solid #111;padding:8px;max-width:230px;margin:0 auto}.fork-branches{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:relative;margin:10px 0}.fork-route{border:2px solid #111;padding:12px 8px;display:flex;flex-direction:column;gap:6px;min-width:0;text-align:center}.fork-route strong{font-size:1rem}.fork-route span,.fork-route b{font-size:.9rem}.safe-route{border-style:double}.risky-route{border-style:dashed}.fork-join{border-style:double}@media(max-width:420px){.fork-branches{gap:6px}.fork-route{padding:9px 5px}.fork-route span,.fork-route b{font-size:.78rem}}.cell.route-safe{border:3px double #111;position:relative}.cell.route-safe:after{content:"SICHER";font-size:.52rem;font-weight:900;letter-spacing:.04em;border-top:1px solid #111;width:100%;padding-top:2px}.cell.route-risk{border:3px dashed #111;position:relative}.cell.route-risk:after{content:"RISIKO";font-size:.52rem;font-weight:900;letter-spacing:.04em;border-top:1px dashed #111;width:100%;padding-top:2px}.cell.route-merge{border:3px double #111}</style>
 </head>
@@ -330,18 +330,6 @@ function boardCell(i,cols,rows,mission){
   }
  }
  if(world===7||world===8)path.reverse();
- const forkIndex=types.indexOf("fork");
- if(forkIndex>=0&&i>=forkIndex){
-  const origin=path[forkIndex]||{x:Math.floor(cols/2),y:0};
-  const center=Math.max(1,Math.min(cols-2,origin.x));
-  if(i===forkIndex)return origin;
-  if(i===forkIndex+1)return {x:center-1,y:origin.y+1};
-  if(i===forkIndex+2)return {x:center+1,y:origin.y+1};
-  if(i===forkIndex+3)return {x:center,y:origin.y+2};
-  const base=path[i]||{x:i%cols,y:Math.floor(i/cols)};
-  const firstAfter=path[forkIndex+4]||{x:center,y:origin.y+3};
-  return {x:base.x+(center-firstAfter.x),y:base.y+(origin.y+3-firstAfter.y)};
- }
  return path[i]||{x:i%cols,y:Math.floor(i/cols)};
 }
 function syncInventory(){ $("inventory").textContent="Inventar: "+(state.keys||0)+" Schlüssel · "+(state.secretFragments||0)+" alte Zeichen · "+(state.shields||0)+" Schutzschilde"+(state.shieldActive?" (aktiv)":"")+" · "+(state.compasses||0)+" Kompasse";const c=$("compassUse");c.disabled=!(state.compasses>0)||state.pos>=state.trackLength-1||state.lives<=0||state.missionComplete;c.onclick=()=>{if(!(state.compasses>0)||state.pos>=state.trackLength-1||state.lives<=0||state.missionComplete)return;state.compasses--;const names={safe:"Sicheres Feld",puzzle:"Rätsel",treasure:"Reliktfund",event:"Ereignis",danger:"Falle",shortcut:"Geheimgang",world:"Weltzeichen",fork:"Weggabelung",secret:"Uraltes Zeichen",goal:"Ziel"};const ahead=types.slice(state.pos+1,state.pos+4).map((t,i)=>"Feld "+(state.pos+i+1)+": "+(names[t]||"Unbekannt"));$("challenge").innerHTML="<h3>Kompassblick</h3><p>Der Kompass zeigt dir die nächsten Felder:</p><ul>"+ahead.map(x=>"<li>"+x+"</li>").join("")+"</ul><p>Er verrät keine Rätsellösungen und verändert den Weg nicht.</p>";setStatus("Der Kompass hat die nächsten bis zu drei Felder enthüllt.");addLog("Kompass benutzt: Vorschau auf die nächsten Felder.");render();save();};const b=$("shieldUse");b.disabled=!(state.shields>0)&&!state.shieldActive;b.textContent=state.shieldActive?"Schutzschild ist aktiv":"Schutzschild aktivieren";b.onclick=()=>{if(state.shieldActive||!(state.shields>0))return;state.shields--;state.shieldActive=true;setStatus("Schutzschild aktiviert. Die nächste Falle kostet kein Leben.");addLog("Ein Schutzschild wurde aktiviert.");render();save();};}
@@ -350,9 +338,9 @@ function render(){
  $("position").textContent=state.pos===0?"Start":String(state.pos);$("relics").textContent=state.relics;$("lives").textContent=state.lives;$("dieTop").textContent=state.lastDie?["","⚀","⚁","⚂","⚃","⚄","⚅"][state.lastDie]: "–";
  const board=$("board");board.innerHTML="";
  const world=Math.floor((state.mission-1)/5)+1;board.className="board world-"+world;
- const cols=window.matchMedia("(max-width:650px)").matches?5:8;const rows=Math.ceil(types.length/cols);const coords=types.map((_,i)=>boardCell(i,cols,rows,state.mission));board.style.setProperty("--board-cols",cols);
+ const cols=window.matchMedia("(max-width:650px)").matches?5:8;const rows=Math.ceil(types.length/cols);board.style.setProperty("--board-cols",cols);
  board.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
- types.forEach((type,i)=>{const d=document.createElement("div");const pt=coords[i];d.style.gridColumn=String(Math.max(1,Math.min(cols,pt.x+1)));d.style.gridRow=String(pt.y+1);d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"")+(i===types.indexOf("fork")+1?" route-safe":i===types.indexOf("fork")+2?" route-risk":"")+(i===types.indexOf("fork")+3?" route-merge":"");d.setAttribute("aria-label",i===0?"Startfeld": "Feld "+i+": "+labels[type]);
+ types.forEach((type,i)=>{const d=document.createElement("div");const pt=boardCell(i,cols,rows,state.mission);d.style.gridColumn=String(pt.x+1);d.style.gridRow=String(pt.y+1);d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");d.setAttribute("aria-label",i===0?"Startfeld": "Feld "+i+": "+labels[type]);
  d.innerHTML=`<span class="num">${i===0?"":i}</span><span class="symbol">${symbols[type]}</span><small>${i===0?"START":labels[type]}</small>`;
  if(i===state.pos){const p=document.createElement("span");p.className="piece";p.innerHTML=pieces[state.piece];p.setAttribute("aria-label","Deine Spielfigur: "+pieceNames[state.piece]);d.append(p);}
  board.append(d);});syncEventButton();syncInventory();
