@@ -130,7 +130,7 @@ let puzzleSerial=0;
 const usedPuzzleIds=new Set();
 function makePuzzle(){
  const level=Math.min(5,1+Math.floor(state.mission/2)+Math.floor(state.relics/4));
- const id=++puzzleSerial;const minPick=level>=4?8:level===3?6:level===2?4:0;const maxPick=level===1?11:15;let pick=minPick+Math.floor(Math.random()*(maxPick-minPick+1));if(state.lastPuzzlePick===pick)pick=minPick+((pick-minPick+1+Math.floor(Math.random()*(maxPick-minPick)))%(maxPick-minPick+1));state.lastPuzzlePick=pick;
+ const id=++puzzleSerial;const minPick=level>=4?8:level===3?6:level===2?4:0;const maxPick=level===1?11:15;let seen=Array.isArray(state.puzzleKindsSeen)?state.puzzleKindsSeen:[];let candidates=Array.from({length:maxPick-minPick+1},(_,i)=>i+minPick).filter(n=>!seen.includes(n));if(!candidates.length){seen=[];candidates=Array.from({length:maxPick-minPick+1},(_,i)=>i+minPick);}let pick=candidates[Math.floor(Math.random()*candidates.length)];if(state.lastPuzzlePick===pick&&candidates.length>1)pick=candidates[(candidates.indexOf(pick)+1)%candidates.length];seen.push(pick);state.puzzleKindsSeen=seen;state.lastPuzzlePick=pick;
  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
  let p;
  if(pick===0){
@@ -226,7 +226,49 @@ const worldArt=[
 '<svg viewBox="0 0 720 150" role="img" aria-label="Unterirdische Höhle mit Stalaktiten"><path d="M0 0q80 15 140 0t140 0 140 0 140 0 160 0M0 150q80-15 140 0t140 0 140 0 140 0 160 0" fill="none" stroke="#111" stroke-width="4"/><path d="M90 0l25 55 25-55M260 0l35 75 35-75M470 0l28 60 28-60M620 0l20 45 20-45M160 150l30-50 30 50M390 150l35-65 35 65M560 150l25-45 25 45" fill="none" stroke="#111" stroke-width="4"/><ellipse cx="360" cy="85" rx="42" ry="25" fill="none" stroke="#111" stroke-width="3"/></svg>',
 '<svg viewBox="0 0 720 150" role="img" aria-label="Tor der Ewigkeit mit Sternen"><path d="M230 130V65a130 130 0 0 1 260 0v65M275 130V65a85 85 0 0 1 170 0v65M0 130H720" fill="none" stroke="#111" stroke-width="5"/><path d="M360 28l9 23 25 2-19 16 6 24-21-13-21 13 6-24-19-16 25-2Z" fill="none" stroke="#111" stroke-width="3"/><g fill="none" stroke="#111" stroke-width="3"><path d="M100 25v30m-15-15h30M600 20v35m-18-17h36M145 90v22m-11-11h22M565 90v22m-11-11h22"/></g></svg>'
 ];
-function updateMissionHeading(){const n=((state.mission-1)%missionNames.length);const world=Math.floor((state.mission-1)/5);$("missionTitle").textContent="Mission "+state.mission+": "+missionNames[n];$("missionText").textContent=missionBriefs[n];$("worldArt").innerHTML=worldArt[world];document.title=missionNames[n]+" – Chroniken der vergessenen Welten";}
+const missionLandmarks=[
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M330 128V35h60v93M320 35h80l-40-25zM345 50h30v25h-30z"/><path d="M430 125q0-38 28-38t28 38z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M330 128V25h55v103M320 25h75l-37-18z"/><path d="M400 115l35-45 35 45M435 70v-20"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M315 128q0-55 45-55t45 55z"/><circle cx="345" cy="92" r="5"/><circle cx="375" cy="92" r="5"/><path d="M340 112q20 12 40 0"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128q45-30 90 0M315 115q45-45 90 0"/><path d="M340 105q20-25 40 0"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M325 128V45h70v83M315 45h90l-45-25z"/><path d="M345 65h30v63h-30z"/><path d="M355 80h10"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M280 128q45-80 90 0M370 128q45-80 90 0"/><path d="M360 25q-25 35 0 55 25-20 0-55z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M280 125q30-65 60 0t60 0 60 0"/><path d="M360 25v60m-25-30h50m-43-18 36 36m0-36-36 36"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V65h100v63M300 65l60-45 60 45"/><path d="M345 128V85h30v43M320 80h18m44 0h18"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V50h100v78M300 50h120M325 50V25h70v25"/><path d="M335 68q25-30 50 0v30h-50z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M360 20q-65 35-45 90 45 30 90 0 20-55-45-90z"/><path d="M340 75q20-20 40 0t-40 0z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V45h120v83M290 45h140M315 45V25h90v20"/><path d="M345 128V80q15-25 30 0v48"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M320 128V25h80v103M310 25h100M340 45h40v40h-40z"/><path d="M345 50l30 30m0-30-30 30"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M330 128V20h60v108M320 20h80l-40-15z"/><path d="M350 35h20v30h-20zM350 80h20v48h-20z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V55h100v73M300 55h120"/><path d="M330 55v73m30-73v73m30-73v73M320 75h80"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V70h120v58M290 70h140l-70-50z"/><path d="M345 128V90h30v38"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V45h120v83M290 45h140"/><path d="M315 60q20-25 40 0t40 0M315 90q20-25 40 0t40 0"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V55h100v73M300 55h120"/><path d="M335 128V80q25-35 50 0v48"/><circle cx="360" cy="50" r="12"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M290 128V70h140v58M280 70h160"/><path d="M320 70v58m40-58v58m40-58v58"/><path d="M340 30q20-25 40 0"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M330 128V40h60v88M320 40h80"/><path d="M340 65h40v40h-40z"/><path d="M360 65v40m-20-20h40"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128 360 20l60 108M330 128l30-55 30 55"/><path d="M350 55l10-25 10 25"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V60h120v68M290 60h140"/><path d="M315 60l45-40 45 40M345 128V85h30v43"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V45h120v83M290 45h140"/><path d="M320 70l40-30 40 30M360 40v88"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V60h120v68M290 60h140"/><path d="M320 128V85q40-50 80 0v43"/><path d="M350 30l10-18 10 18"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M315 128V30h90v98M305 30h110"/><path d="M335 50h50v40h-50z"/><path d="M345 60h30v20h-30z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V65h120v63M290 65h140"/><path d="M320 65q40-50 80 0M330 95h60"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V45h120v83M290 45h140"/><path d="M330 70h60v35h-60z"/><circle cx="360" cy="87" r="10"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V50h100v78M300 50h120"/><path d="M330 50V25h60v25M340 80h40v48h-40z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V65h120v63M290 65h140"/><path d="M315 65l45-40 45 40M340 90h40v38h-40z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V35h100v93M300 35h120"/><path d="M330 55h60v50h-60z"/><path d="M350 55v50"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V45h100v83M300 45h120"/><path d="M335 45V20h50v25M345 75h30v53"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V55h100v73M300 55h120"/><path d="M330 55l30-35 30 35M340 85h40v43h-40z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V60h120v68M290 60h140"/><path d="M320 60v68m40-68v68m40-68v68"/><circle cx="360" cy="35" r="15"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M320 128V35h80v93M310 35h100"/><path d="M340 55h40v45h-40z"/><path d="M350 70h20"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V60h120v68M290 60h140"/><path d="M320 60q40-55 80 0M330 90q30-35 60 0"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M310 128V45h100v83M300 45h120"/><path d="M335 45V15h50v30M345 75h30v53"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V55h120v73M290 55h140"/><path d="M320 55l40-40 40 40M335 85h50v43h-50z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V45h120v83M290 45h140"/><path d="M330 70h60v35h-60z"/><path d="M360 70v35"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M315 128V35h90v93M305 35h110"/><path d="M335 60h50v45h-50z"/><circle cx="360" cy="82" r="10"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V50h120v78M290 50h140"/><path d="M330 50l30-35 30 35M340 80h40v48h-40z"/></g>',
+'<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V40h120v88M290 40h140"/><path d="M330 60h60v50h-60z"/><path d="M360 20v30m-15-15h30"/></g>'
+];
+function updateMissionHeading(){const n=((state.mission-1)%missionNames.length);const world=Math.floor((state.mission-1)/5);$("missionTitle").textContent="Mission "+state.mission+": "+missionNames[n];$("missionText").textContent=missionBriefs[n];const scene=worldArt[world].replace("</svg>",missionLandmarks[state.mission-1]+"</svg>");$("worldArt").innerHTML=scene;document.title=missionNames[n]+" – Chroniken der vergessenen Welten";}
 function save(){state.puzzleSerial=puzzleSerial;state.types=types;state.cardBag=cardBag;state.activePuzzle=activePuzzle;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;$("answerFeedback").textContent="";}
