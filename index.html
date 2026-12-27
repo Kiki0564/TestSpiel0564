@@ -274,16 +274,38 @@ function save(){state.puzzleSerial=puzzleSerial;state.types=types;state.cardBag=
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;$("answerFeedback").textContent="";}
 function boardCell(i,cols,rows,mission){
- const world=Math.floor((mission-1)/5)+1;const row=Math.floor(i/cols),offset=i%cols;let col=(row%2===0)?offset:cols-1-offset;
- let x=col,y=row;
- if(world===2)x=cols-1-col;
- else if(world===3)y=rows-1-row;
- else if(world===4){x=cols-1-col;y=rows-1-row;}
- else if(world===5)x=(col+Math.floor(cols/2))%cols;
- else if(world===6)x=(row%2===0)?col:cols-1-col;
- else if(world===7)y=(row+Math.floor(rows/2))%rows;
- else if(world===8)x=(col+row)%cols;
- return {x,y};
+ const world=Math.floor((mission-1)/5)+1;
+ const path=[];
+ if(world===1||world===2||world===7||world===8){
+  for(let y=0;y<rows;y++){
+   const reverse=(y%2===1)^(world===2||world===8);
+   for(let k=0;k<cols;k++)path.push({x:reverse?cols-1-k:k,y});
+  }
+ }else if(world===3||world===4){
+  for(let x=0;x<cols;x++){
+   const reverse=(x%2===1)^(world===4);
+   for(let k=0;k<rows;k++)path.push({x,y:reverse?rows-1-k:k});
+  }
+ }else{
+  let left=0,right=cols-1,top=0,bottom=rows-1;
+  if(world===5){
+   while(left<=right&&top<=bottom){
+    for(let x=left;x<=right;x++)path.push({x,y:top});top++;
+    for(let y=top;y<=bottom;y++)path.push({x:right,y});right--;
+    if(top<=bottom){for(let x=right;x>=left;x--)path.push({x,y:bottom});bottom--;}
+    if(left<=right){for(let y=bottom;y>=top;y--)path.push({x:left,y});left++;}
+   }
+  }else{
+   while(left<=right&&top<=bottom){
+    for(let y=top;y<=bottom;y++)path.push({x:left,y});left++;
+    for(let x=left;x<=right;x++)path.push({x,y:bottom});bottom--;
+    if(left<=right){for(let y=bottom;y>=top;y--)path.push({x:right,y});right--;}
+    if(top<=bottom){for(let x=right;x>=left;x--)path.push({x,y:top});top++;}
+   }
+  }
+ }
+ if(world===7||world===8)path.reverse();
+ return path[i]||{x:i%cols,y:Math.floor(i/cols)};
 }
 function render(){
  $("position").textContent=state.pos===0?"Start":String(state.pos);$("relics").textContent=state.relics;$("lives").textContent=state.lives;$("dieTop").textContent=state.lastDie?["","⚀","⚁","⚂","⚃","⚄","⚅"][state.lastDie]: "–";
