@@ -341,8 +341,8 @@ function render(){
  const world=Math.floor((state.mission-1)/5)+1;board.className="board world-"+world;
  const cols=window.matchMedia("(max-width:650px)").matches?5:8;const rows=Math.ceil(types.length/cols);board.style.setProperty("--board-cols",cols);
  board.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
- types.forEach((type,i)=>{const d=document.createElement("div");const pt=boardCell(i,cols,rows,state.mission);d.style.gridColumn=String(pt.x+1);d.style.gridRow=String(pt.y+1);d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");const revealed=i===0||i===state.pos||state.visited.includes(i)||(Array.isArray(state.compassRevealed)&&state.compassRevealed.includes(i));d.setAttribute("aria-label",i===0?"Startfeld":(revealed?"Feld "+i+": "+labels[type]:"Unbekanntes Feld "+i));
- d.innerHTML=`<span class="num">${i===0?"":i}</span><span class="symbol">${revealed?symbols[type]:"?"}</span><small>${revealed?(i===0?"START":labels[type]):"Unbekannt"}</small>`;
+ types.forEach((type,i)=>{const d=document.createElement("div");const pt=boardCell(i,cols,rows,state.mission);d.style.gridColumn=String(pt.x+1);d.style.gridRow=String(pt.y+1);d.className="cell"+(i===state.pos?" current":"")+(state.visited.includes(i)?" done":"");const revealed=i===0||i===state.pos||i===types.length-1||state.visited.includes(i)||(Array.isArray(state.compassRevealed)&&state.compassRevealed.includes(i));d.setAttribute("aria-label",i===0?"Startfeld":(revealed?"Feld "+i+": "+labels[type]:"Unentdecktes Feld "+i));
+ d.innerHTML=`<span class="num">${i===0?"":i}</span>${revealed?`<span class="symbol">${symbols[type]}</span><small>${i===0?"START":labels[type]}</small>`:""}`;
  if(i===state.pos){const p=document.createElement("span");p.className="piece";p.innerHTML=pieces[state.piece];p.setAttribute("aria-label","Deine Spielfigur: "+pieceNames[state.piece]);d.append(p);}
  board.append(d);});syncEventButton();syncInventory();
  [...$("piecePicker").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===state.piece)));
