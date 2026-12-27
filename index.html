@@ -1078,6 +1078,46 @@ function resolveStoneTablets(order){
  }
  render();save();return true;
 }
+function showEndlessWaterfall(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-08";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Den Wasserfall ohne Ende hast du bereits erkundet.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der Wasserfall ohne Ende";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Vor dir stürzt ein gewaltiger Wasserfall aus einer Felswand, doch sein Ende ist im Dunst nicht zu erkennen. Das Wasser scheint aus dem Nichts zu kommen. Neben dem Becken führen drei Wege weiter: Ein schmaler Pfad folgt dem Wasserlauf bergauf, ein dunkler Durchgang führt hinter den Wasservorhang, und ein sicherer Weg verläuft zurück zum Hauptpfad."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Welchen Weg wählst du?";$("challenge").append(q);
+ const choices=[["Dem Wasserlauf bis zur Quelle folgen","upstream"],["Durch den Wasservorhang gehen","behind"],["Zum sicheren Hauptpfad zurückkehren","return"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveEndlessWaterfall(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Hinter dem Wasserfall verbirgt sich vielleicht mehr, als du vermutest.");return true;
+}
+function resolveEndlessWaterfall(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-08")return false;
+ if(!["upstream","behind","return"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-08"))return false;
+ state.resolvedSurprises.push("W2-08");state.activeSurprise=null;
+ if(choice==="upstream"){
+  recordWorldDecision("W2-08","source-followed");
+  $("challenge").innerHTML="<h3>Die verborgene Quelle</h3><p>Du folgst dem Wasserlauf über glatte Steine nach oben. Zwischen den Wurzeln findest du eine kleine Quelle, die aus einer Felsspalte sprudelt. Das Wasser ist klar und kühl. Du prägst dir den Ort ein, findest aber keinen Gegenstand.</p>";
+  setStatus("Du hast die Quelle entdeckt und einen Hinweis auf den Ursprung des Wasserfalls gewonnen.");
+  addLog("Wasserfall ohne Ende: Wasserlauf bis zur Quelle verfolgt.");
+ }else if(choice==="behind"){
+  addSpecialItem("relics","endless-waterfall-relic");
+  recordWorldDecision("W2-08","hidden-chamber-found");
+  $("challenge").innerHTML="<h3>Die Kammer hinter dem Wasser</h3><p>Du trittst durch den Wasservorhang. Dahinter liegt eine trockene Felskammer, in deren Mitte ein glatter Stein auf einem Sockel ruht. Als du ihn berührst, schimmert er in allen Farben des Regenbogens. Du nimmst das Wasserfall-Relikt an dich.</p>";
+  setStatus("Du hast die verborgene Kammer gefunden und ein Wasserfall-Relikt erhalten.");
+  addLog("Wasserfall ohne Ende: geheime Kammer entdeckt, Relikt erhalten.");
+ }else{
+  recordWorldDecision("W2-08","safe_path_chosen");
+  $("challenge").innerHTML="<h3>Zurück auf sicherem Weg</h3><p>Du entscheidest dich gegen das unbekannte Wasser und kehrst zum breiten Hauptpfad zurück. Der Wasserfall bleibt ein Rätsel, doch du setzt deinen Weg unverletzt fort.</p>";
+  setStatus("Du hast den sicheren Weg gewählt. Es entsteht dir kein Nachteil.");
+  addLog("Wasserfall ohne Ende: sicher zum Hauptpfad zurückgekehrt.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
