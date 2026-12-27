@@ -1244,6 +1244,49 @@ function resolveMirrorGuardian(choice){
  }
  render();save();return true;
 }
+function showLivingPortraits(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W3-02";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Die lebenden Porträts hast du bereits untersucht.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Die lebenden Porträts";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="In einem langen Korridor hängen Porträts früherer Burgherren. Ihre Augen folgen dir, und eines der Bilder flüstert deinen Namen. Ein anderes scheint stumm um Hilfe zu bitten. Du kannst dem flüsternden Porträt folgen, die Bilder nach ihrem Geheimnis befragen oder eines der Gemälde von der Wand nehmen."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie gehst du mit den lebenden Porträts um?";$("challenge").append(q);
+ const choices=[["Dem flüsternden Porträt folgen","follow"],["Die Porträts befragen","question"],["Ein Gemälde von der Wand nehmen","remove"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveLivingPortraits(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Die gemalten Augen beobachten jede deiner Bewegungen.");return true;
+}
+function resolveLivingPortraits(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W3-02")return false;
+ if(!["follow","question","remove"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W3-02"))return false;
+ state.resolvedSurprises.push("W3-02");state.activeSurprise=null;
+ if(choice==="follow"){
+  addSpecialItem("keys","portrait-gallery-key");
+  recordWorldDecision("W3-02","portrait-followed");
+  $("challenge").innerHTML="<h3>Der geheime Bildergang</h3><p>Du folgst dem flüsternden Bild bis zu einer kaum sichtbaren Tür. Dahinter liegt ein schmaler Gang, der zu einer kleinen verschlossenen Truhe führt. Der Schlüssel steckt in einem Rahmen. Du nimmst ihn an dich.</p>";
+  setStatus("Du findest den Schlüssel der Porträtgalerie.");
+  addLog("Lebende Porträts: Flüstern gefolgt, Galerieschlüssel gefunden.");
+ }else if(choice==="question"){
+  addSpecialItem("fragments","portrait-ancestry-fragment");
+  recordWorldDecision("W3-02","portraits-questioned");
+  $("challenge").innerHTML="<h3>Die vergessene Abstammung</h3><p>Du stellst den Bildern Fragen. Nach und nach sprechen sie durcheinander, bis ein altes Porträt eine zusammenhängende Geschichte erzählt. Es enthüllt einen vergessenen Teil der Burggeschichte. Die Erinnerung löst sich als Fragment aus der Leinwand.</p>";
+  setStatus("Die Porträts teilen ein Fragment der Burggeschichte mit dir.");
+  addLog("Lebende Porträts: befragt, Abstammungsfragment erhalten.");
+ }else{
+  recordWorldDecision("W3-02","portrait-removed");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Der Zorn der Gemälde</h3><p>Als du das Bild von der Wand nimmst, schreien die Porträts gleichzeitig auf. Kalter Wind fegt durch den Korridor und wirft dich zu Boden. Du entkommst, verlierst aber ein Leben. Das entfernte Bild zerfällt zu Staub.</p>";
+  setStatus("Die Porträts wehren sich – du verlierst ein Leben. Verbleibend: "+state.lives+".");
+  addLog("Lebende Porträts: Gemälde entfernt, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
