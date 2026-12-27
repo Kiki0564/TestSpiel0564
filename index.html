@@ -132,33 +132,34 @@ function makePuzzle(){
  const level=Math.min(5,1+Math.floor(state.mission/2)+Math.floor(state.relics/4));
  const id=++puzzleSerial;const minPick=level>=4?8:level===3?6:level===2?4:0;const maxPick=level===1?11:15;let seen=Array.isArray(state.puzzleKindsSeen)?state.puzzleKindsSeen:[];let candidates=Array.from({length:maxPick-minPick+1},(_,i)=>i+minPick).filter(n=>!seen.includes(n));if(!candidates.length){seen=[];candidates=Array.from({length:maxPick-minPick+1},(_,i)=>i+minPick);}let pick=candidates[Math.floor(Math.random()*candidates.length)];if(state.lastPuzzlePick===pick&&candidates.length>1)pick=candidates[(candidates.indexOf(pick)+1)%candidates.length];seen.push(pick);state.puzzleKindsSeen=seen;state.lastPuzzlePick=pick;
  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+ const numericOptions=(answer,wrong)=>{const values=[answer];for(const n of wrong){if(!values.includes(n))values.push(n);}let delta=1;while(values.length<4){const n=answer+delta;if(!values.includes(n))values.push(n);delta++;}return shuffle(values).map(String);};
  let p;
  if(pick===0){
   const step=2+Math.floor(Math.random()*5),start=3+Math.floor(Math.random()*8),seq=[start,start+step,start+2*step];
-  const answer=start+3*step,opts=shuffle([answer,answer+step,answer-step,answer+2]);
+  const answer=start+3*step,opts=numericOptions(answer,[answer+step,answer-step,answer+2]);
   p={kind:"Zahlenmuster",prompt:"Welche Zahl setzt die Reihe fort?",visual:seq.join("　→　")+"　→　?",opts:opts.map(String),answer:opts.indexOf(answer),why:"Die Reihe wächst jedes Mal um "+step+".",hints:["Vergleiche die Abstände zwischen den Zahlen.","Der Abstand bleibt gleich.","Addiere "+step+" zur letzten Zahl."]};
  }else if(pick===1){
   const forms=["○","△","□","◇"],a=Math.floor(Math.random()*4),seq=[0,1,2,0,1];
   const shown=seq.map(n=>forms[(a+n)%4]);
   const answer=forms[(a+2)%4],opts=shuffle([answer,forms[a],forms[(a+1)%4],forms[(a+3)%4]]);
-  p={kind:"Formenrhythmus",prompt:"Welche Form folgt im wiederkehrenden Muster?",visual:shown.join("　　")+"　　?",opts,answer:opts.indexOf(answer),why:"Das Muster wiederholt vier Formen in derselben Reihenfolge.",hints:["Suche den Abschnitt, der sich wiederholt.","Die Folge beginnt nach vier Formen wieder von vorn.","Nach Kreis, Dreieck und Quadrat kommt die vierte Form."]};
+  p={kind:"Formenrhythmus",prompt:"Welche Form folgt im wiederkehrenden Muster?",visual:shown.join("　　")+"　　?",opts,answer:opts.indexOf(answer),why:"Das Muster wiederholt vier Formen in derselben Reihenfolge.",hints:["Suche den Abschnitt, der sich wiederholt.","Die Folge beginnt nach vier Formen wieder von vorn.","Nach "+shown.slice(0,3).join(", ")+" kommt "+answer+"."]};
  }else if(pick===2){
   const left=6+Math.floor(Math.random()*7),right=1+Math.floor(Math.random()*4),missing=left-right;
-  const opts=shuffle([missing,missing+1,Math.max(1,missing-1),left]);
+  const opts=numericOptions(missing,[missing+1,Math.max(1,missing-1),left]);
   p={kind:"Waagenprüfung",prompt:"Die Waage ist im Gleichgewicht. Wie viele Steine fehlen rechts?",visual:"LINKS　● ".repeat(0)+"LINKS: "+"● ".repeat(left)+"\nRECHTS: "+"● ".repeat(right)+" + ?",opts:opts.map(String),answer:opts.indexOf(missing),why:"Rechts fehlen "+left+" − "+right+" = "+missing+" Steine.",hints:["Beide Seiten müssen gleich viele Steine haben.","Zähle die Steine auf beiden Seiten.","Ziehe die rechte vorhandene Anzahl von der linken ab."]};
  }else if(pick===3){
   const digits=shuffle([1,2,3,4,5,6]).slice(0,3),x=digits[Math.floor(Math.random()*digits.length)],rest=digits.filter(n=>n!==x).sort((a,b)=>b-a),target=[x,rest[0],rest[1]],[left,middle,right]=target;
   p={kind:"Drehradschloss",wheel:true,digits:digits,code:target,prompt:"Stelle die drei Zahlenräder so ein, dass beide Hinweise stimmen.",visual:"Verfügbare Ziffern: "+digits.join(" · ")+"\nHinweis 1: Die "+left+" steht ganz links.\nHinweis 2: Die mittlere Zahl ist größer als die rechte Zahl.",opts:[],answer:0,why:"Links muss "+left+" stehen. Von den beiden übrigen Ziffern ist "+middle+" größer als "+right+". Der Code lautet "+target.join(" – ")+".",hints:["Der erste Hinweis legt das linke Rad fest: "+left+".","Vergleiche die beiden übrigen Ziffern: Die größere gehört in die Mitte.","Damit bleibt nur der Code "+target.join(" – ")+"."]};
  }else if(pick===4){
   const n=2+Math.floor(Math.random()*5),turns=2+Math.floor(Math.random()*3),answer=n*turns;
-  const opts=shuffle([answer,answer+n,answer-n,answer+2]);
+  const opts=numericOptions(answer,[answer+n,answer-n,answer+2]);
   p={kind:"Zahnradwerk",prompt:"Ein Zahnrad bewegt pro Umdrehung gleich viele Zähne. Wie viele sind es insgesamt?",visual:"Eine Umdrehung: "+n+" Zähne\nUmdrehungen: "+turns,opts:opts.map(String),answer:opts.indexOf(answer),why:n+" × "+turns+" = "+answer+" Zähne.",hints:["Jede Umdrehung zählt gleich viel.","Addiere die Zähne für jede Umdrehung.","Multipliziere "+n+" mit "+turns+"."]};
  }else if(pick===5){
   const n=3+Math.floor(Math.random()*5),shown="● ".repeat(n);
-  const opts=shuffle([n,n+1,n-1,n+2]);
+  const opts=numericOptions(n,[n+1,n-1,n+2]);
   p={kind:"Spiegelbild",prompt:"Wie viele Punkte müssen auf der leeren Seite liegen, damit beide Seiten gleich sind?",visual:"LINKS: "+shown+"\nRECHTS: ?",opts:opts.map(String),answer:opts.indexOf(n),why:"Ein Spiegelbild hat auf beiden Seiten "+n+" Punkte.",hints:["Ein Spiegelbild hat gleich viele Punkte.","Zähle die Punkte auf der linken Seite.","Übertrage dieselbe Anzahl nach rechts."]};
  }else if(pick===6){
-  const n=2+Math.floor(Math.random()*5),answer=n*n,opts=shuffle([answer,answer+n,answer-n,answer+2]);
+  const n=2+Math.floor(Math.random()*5),answer=n*n,opts=numericOptions(answer,[answer+n,answer-n,answer+2]);
   p={kind:"Quadratfeld",prompt:"Wie viele kleine Felder enthält das vollständige Quadrat?",visual:n+" Reihen × "+n+" Spalten",opts:opts.map(String),answer:opts.indexOf(answer),why:n+" × "+n+" = "+answer+" kleine Felder.",hints:["Jede Reihe hat gleich viele Felder.","Zähle die Reihen und Spalten.","Multipliziere die Reihen mit den Spalten."]};
  }else if(pick===7){
   const start=1+Math.floor(Math.random()*4),steps=2+Math.floor(Math.random()*4),answer=start+steps;
@@ -170,7 +171,7 @@ function makePuzzle(){
   p={kind:"Drehmechanismus",prompt:"Welches Symbol liegt nach einer halben Drehung gegenüber?",visual:"Oben: "+seq[0]+"\nRechts: "+seq[1]+"\nUnten: "+seq[2]+"\nLinks: "+seq[3],opts,answer:opts.indexOf(answer),why:"Gegenüberliegende Positionen liegen zwei Plätze auseinander. Gegenüber von "+seq[0]+" liegt "+answer+".",hints:["Eine halbe Drehung bedeutet 180 Grad.","Das gegenüberliegende Feld liegt genau auf der anderen Seite.","Das gesuchte Symbol ist "+answer+"."]};
  }else if(pick===9){
   const a=2+Math.floor(Math.random()*4),b=2+Math.floor(Math.random()*4),c=a+b,answer=c;
-  const opts=shuffle([answer,answer+1,Math.max(1,answer-1),a*b]);
+  const opts=numericOptions(answer,[answer+1,Math.max(1,answer-1),a*b]);
   p={kind:"Symbolzähler",prompt:"Jedes Symbol zählt als ein Punkt. Wie viele Punkte sind es zusammen?",visual:"▲ ".repeat(a)+"\n● ".repeat(b)+"\nGesamt: ?",opts:opts.map(String),answer:opts.indexOf(answer),why:a+" Dreiecke + "+b+" Kreise = "+answer+" Symbole.",hints:["Jedes Zeichen zählt genau einmal.","Zähle zuerst die Dreiecke und dann die Kreise.","Addiere "+a+" und "+b+"."]};
  }else if(pick===10){
   const start=3+Math.floor(Math.random()*8),seq=Array.from({length:4},(_,i)=>start+i*2),answer=start+8;
@@ -181,7 +182,7 @@ function makePuzzle(){
   p={kind:"Spiegelachse",prompt:"Welches Zeichen ist das Spiegelbild des linken Symbols?",visual:"Spiegelachse: │\nLinks: "+pair[0]+"　　 Rechts: ?",opts,answer:opts.indexOf(answer),why:"Das rechte Zeichen ist das gespiegelte Gegenstück: "+answer+".",hints:["Achte darauf, welche Seite dunkel ist.","Bei der Spiegelung tauschen links und rechts.","Das gespiegelte Zeichen ist "+answer+"."]};
  }else if(pick===12){
   const n=2+Math.floor(Math.random()*5),a=2+Math.floor(Math.random()*5),b=2+Math.floor(Math.random()*5),d=a+b,e=b+n,f=a+n,answer=f;
-  const opts=shuffle([answer,answer+1,answer-1,answer+2]);
+  const opts=numericOptions(answer,[answer+1,answer-1,answer+2]);
   p={kind:"Zahlenmatrix",prompt:"In jeder Zeile gilt dieselbe Rechenregel. Welche Zahl fehlt?",visual:a+"　"+b+"　"+d+"\n"+b+"　"+n+"　"+e+"\n"+a+"　"+n+"　?",opts:opts.map(String),answer:opts.indexOf(answer),why:"Die dritte Zahl ist jeweils die Summe der ersten beiden. "+a+" + "+n+" = "+(a+n)+".",hints:["Vergleiche die ersten beiden vollständigen Zeilen.","Prüfe, wie die ersten zwei Zahlen zur dritten werden.","Addiere "+a+" und "+n+"."]};
  }else if(pick===13){
   const start=5+Math.floor(Math.random()*8),d1=2+Math.floor(Math.random()*4),d2=1+Math.floor(Math.random()*3),seq=[start];for(let i=1;i<5;i++)seq.push(seq[i-1]+(i%2===1?d1:d2));const answer=seq[4]+d1;seq[4]="?";
