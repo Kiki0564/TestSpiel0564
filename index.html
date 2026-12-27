@@ -438,6 +438,47 @@ function resolvePharaohGrave(correct){
  }
  render();save();return true;
 }
+function showDesertTreasure(){
+ ensureSurpriseData();
+ if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-02";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Der Schatz unter dem Wüstensand wurde bereits untersucht.");return false;}
+ state.activeSurprise=eventId;save();
+ $("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Schatz unter Wüstensand";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Unter einer halb versunkenen Steinplatte entdeckst du eine Kammer. Darin stehen eine verzierte Truhe, ein alter Hebel und ein versiegelter Sarkophag. Du kannst nur einen Weg wählen. Jeder führt zu einem anderen Geheimnis.";$("challenge").append(story);
+ const prompt=document.createElement("p");prompt.textContent="Was möchtest du untersuchen?";$("challenge").append(prompt);
+ const choices=[["Die verzierte Truhe öffnen","chest"],["Den alten Hebel betätigen","lever"],["Den Sarkophag untersuchen","sarcophagus"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,choice])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveDesertTreasure(choice);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Drei Geheimnisse liegen vor dir. Wähle mit Bedacht.");return true;
+}
+function resolveDesertTreasure(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-02")return false;
+ if(!["chest","lever","sarcophagus"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-02"))return false;
+ state.resolvedSurprises.push("W1-02");state.activeSurprise=null;
+ if(choice==="chest"){
+  addSpecialItem("relics","desert-sun-relic");
+  recordWorldDecision("W1-02","chest");
+  $("challenge").innerHTML="<h3>Ein Schatz im goldenen Licht</h3><p>Die Truhe öffnet sich ohne Widerstand. Zwischen alten Münzen liegt ein Sonnenrelikt. Sein Zeichen ähnelt dem Fragment aus dem Grab des Pharaos.</p>";
+  setStatus("Du findest ein besonderes Sonnenrelikt.");addLog("Schatz unter Wüstensand: Sonnenrelikt gefunden.");
+ }else if(choice==="lever"){
+  addSpecialItem("keys","buried-passage-key");
+  recordWorldDecision("W1-02","lever");
+  $("challenge").innerHTML="<h3>Der verborgene Gang</h3><p>Der Hebel bewegt ein schweres Steinrad. Eine Wand gleitet zur Seite und gibt einen alten Verbindungsgang frei. Am Eingang findest du einen passenden Schlüssel, den du für eine spätere Entdeckung aufbewahrst.</p>";
+  setStatus("Ein Geheimgang wurde entdeckt. Du erhältst einen besonderen Schlüssel.");addLog("Schatz unter Wüstensand: Geheimgang und Schlüssel entdeckt.");
+ }else{
+  addSpecialItem("artifacts","sarcophagus-scarab-seal");
+  recordWorldDecision("W1-02","sarcophagus");
+  $("challenge").innerHTML="<h3>Das Siegel des Sarkophags</h3><p>Du untersuchst die Inschriften, ohne den Deckel zu öffnen. Im Sockel findest du ein verborgenes Skarabäussiegel. Der Sarkophag bleibt verschlossen, doch sein Geheimnis ist nun Teil deiner Aufzeichnungen.</p>";
+  setStatus("Du findest ein altes Skarabäussiegel-Artefakt.");addLog("Schatz unter Wüstensand: Skarabäussiegel entdeckt.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
