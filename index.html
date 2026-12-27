@@ -590,6 +590,47 @@ function resolveSecretMechanism(order){
  }
  render();save();return true;
 }
+function showPharaohSpirit(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-06";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Der Geist des Pharaos ist dir bereits begegnet.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der Geist des Pharaos";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Ein kühler Wind zieht durch die Grabkammer. Aus blauem Licht erscheint der Geist des Pharaos. „Du hast alte Zeichen gelesen und meine Kammern betreten. Nun wähle: Ich kann dir Wissen schenken, dir Macht anbieten oder dich ohne meinen Segen gehen lassen. Doch jede Wahl zeigt, wer du bist.“";$("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie begegnest du dem Geist?";$("challenge").append(q);
+ const choices=[["Um verborgenes Wissen bitten","knowledge"],["Die Macht des Pharaos annehmen","power"],["Das Angebot ablehnen und weitergehen","refuse"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolvePharaohSpirit(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Der Geist wartet auf deine Entscheidung.");return true;
+}
+function resolvePharaohSpirit(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-06")return false;
+ if(!["knowledge","power","refuse"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-06"))return false;
+ state.resolvedSurprises.push("W1-06");state.activeSurprise=null;
+ if(choice==="knowledge"){
+  addSpecialItem("fragments","pharaoh-spirit-knowledge-fragment");
+  recordWorldDecision("W1-06","knowledge");
+  $("challenge").innerHTML="<h3>Das Wissen der alten Könige</h3><p>Der Geist legt seine Hand auf deine Stirn. Bilder einer vergessenen Sternenkarte erscheinen vor deinem inneren Auge. Du erhältst ein Wissensfragment, das später eine Inschrift verständlich machen könnte.</p>";
+  setStatus("Du erhältst ein verborgenes Wissensfragment.");
+  addLog("Geist des Pharaos: Wissen gewählt, Fragment erhalten.");
+ }else if(choice==="power"){
+  addSpecialItem("artifacts","pharaoh-spirit-signet");
+  recordWorldDecision("W1-06","power");
+  $("challenge").innerHTML="<h3>Das Siegel der Macht</h3><p>Ein goldener Lichtkreis legt sich um deine Hand. Der Geist überreicht dir ein altes Pharaonensiegel. Es ist ein Artefakt, das später eine verschlossene Vorrichtung beeinflussen könnte. „Macht ist ein Werkzeug“, warnt er, „nicht dein Herr.“</p>";
+  setStatus("Du erhältst das Pharaonensiegel-Artefakt.");
+  addLog("Geist des Pharaos: Macht gewählt, Siegel erhalten.");
+ }else{
+  recordWorldDecision("W1-06","refused");
+  $("challenge").innerHTML="<h3>Der freie Weg</h3><p>Du lehnst das Angebot ab. Der Geist betrachtet dich lange und nickt schließlich. „Wer nicht nach jedem Geschenk greift, besitzt bereits einen eigenen Willen.“ Er löst sich im blauen Licht auf. Du gehst ohne Gegenstand, aber mit seinem Respekt.</p>";
+  setStatus("Du lehnst das Angebot ab. Der Geist respektiert deine Entscheidung.");
+  addLog("Geist des Pharaos: Angebot abgelehnt.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
