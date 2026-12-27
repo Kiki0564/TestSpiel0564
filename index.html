@@ -1118,6 +1118,48 @@ function resolveEndlessWaterfall(choice){
  }
  render();save();return true;
 }
+function showRootGuardian(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-09";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Dem Wächter aus Wurzeln bist du bereits begegnet.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der Wächter aus Wurzeln";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Der Boden bebt. Aus dem Erdreich erhebt sich eine gewaltige Gestalt aus verflochtenen Wurzeln und alten Ästen. Zwei grüne Lichter glimmen in ihrem Gesicht. „Warum dringst du in den Wald ein?“, fragt der Wächter. Du kannst versuchen, friedlich mit ihm zu sprechen, dich ihm im Kampf stellen oder dich zurückziehen."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie reagierst du?";$("challenge").append(q);
+ const choices=[["Friedlich mit dem Wächter sprechen","peace"],["Den Wächter bekämpfen","fight"],["Dich zurückziehen","flee"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveRootGuardian(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Der Wächter versperrt den Weg. Deine Reaktion entscheidet über eure Beziehung.");return true;
+}
+function resolveRootGuardian(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-09")return false;
+ if(!["peace","fight","flee"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-09"))return false;
+ state.resolvedSurprises.push("W2-09");state.activeSurprise=null;
+ if(choice==="peace"){
+  addSpecialItem("artifacts","root-guardian-bark-token");
+  recordWorldDecision("W2-09","root-guardian-ally");
+  $("challenge").innerHTML="<h3>Ein Bündnis mit dem Wald</h3><p>Du senkst deine Waffen und erklärst, dass du den Wald nicht zerstören willst. Der Wächter prüft deine Worte, dann lockern sich seine Äste. Er gibt dir ein Stück seiner Rinde, in das ein grünes Zeichen gewachsen ist. Es ist ein Zeichen seines Schutzes.</p>";
+  setStatus("Der Wächter akzeptiert dich. Du erhältst das Rindenzeichen.");
+  addLog("Wächter aus Wurzeln: friedliche Einigung, Rindenzeichen erhalten.");
+ }else if(choice==="fight"){
+  recordWorldDecision("W2-09","root-guardian-hostile");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Der Zorn der Wurzeln</h3><p>Du greifst an, doch der Wächter ist tief mit dem Boden verbunden. Seine Ranken schleudern dich zurück. Du kannst entkommen, verlierst dabei aber ein Leben. Der Wächter zieht sich in die Erde zurück und bleibt dir feindlich gesinnt.</p>";
+  setStatus("Der Wächter schlägt zurück – du verlierst ein Leben. Verbleibend: "+state.lives+".");
+  addLog("Wächter aus Wurzeln: Kampf verloren, ein Leben eingebüßt.");
+  if(state.lives<=0){gameOver();return true;}
+ }else{
+  recordWorldDecision("W2-09","root-guardian-avoided");
+  $("challenge").innerHTML="<h3>Ein vorsichtiger Rückzug</h3><p>Du weichst langsam zurück. Der Wächter verfolgt dich nicht, sondern versinkt wieder im Waldboden. Du hast keinen Verbündeten gewonnen, aber auch keinen Schaden genommen.</p>";
+  setStatus("Du bist dem Wächter ausgewichen und bleibst unverletzt.");
+  addLog("Wächter aus Wurzeln: Begegnung durch Rückzug beendet.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
