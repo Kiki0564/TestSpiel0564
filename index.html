@@ -631,6 +631,47 @@ function resolvePharaohSpirit(choice){
  }
  render();save();return true;
 }
+function showMysteriousScroll(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-07";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Die geheimnisvolle Schriftrolle wurde bereits untersucht.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Die geheimnisvolle Schriftrolle";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="In einer Nische liegt eine brüchige Schriftrolle. Drei Zeilen sind lesbar, der Rest ist in einer fremden Schrift verfasst: „Wenn acht Lichter sich erinnern, öffnet sich der Weg. Was heute verborgen bleibt, kann morgen sprechen.“ Du kannst versuchen, die Zeichen zu entziffern, die Rolle sicher aufbewahren oder sie verbrennen, damit niemand ihr Geheimnis missbraucht."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Was tust du mit der Schriftrolle?";$("challenge").append(q);
+ const choices=[["Die Zeichen zu entziffern versuchen","decipher"],["Die Schriftrolle aufbewahren","keep"],["Die Schriftrolle verbrennen","burn"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveMysteriousScroll(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Die Schriftrolle birgt ein Geheimnis. Entscheide, wie du damit umgehst.");return true;
+}
+function resolveMysteriousScroll(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-07")return false;
+ if(!["decipher","keep","burn"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-07"))return false;
+ state.resolvedSurprises.push("W1-07");state.activeSurprise=null;
+ if(choice==="decipher"){
+  addSpecialItem("fragments","eight-lights-scroll-fragment");
+  recordWorldDecision("W1-07","partly-deciphered");
+  $("challenge").innerHTML="<h3>Ein Teil der Botschaft wird klar</h3><p>Du erkennst einzelne Zeichen: acht Lichter, eine Erinnerung und einen verborgenen Weg. Den Rest kannst du noch nicht lesen. Du bewahrst die entzifferte Passage als Fragment auf. Vielleicht ergibt sie in einer späteren Welt einen Sinn.</p>";
+  setStatus("Du entzifferst einen Teil und erhältst ein Schriftfragment.");
+  addLog("Geheimnisvolle Schriftrolle: teilweise entziffert, Fragment erhalten.");
+ }else if(choice==="keep"){
+  addSpecialItem("relics","sealed-ancient-scroll");
+  recordWorldDecision("W1-07","preserved");
+  $("challenge").innerHTML="<h3>Die Schrift bleibt bewahrt</h3><p>Du rollst das empfindliche Papyrus vorsichtig zusammen und schützt es in einer kleinen Hülle. Die Schrift ist noch unverständlich, aber unversehrt. Vielleicht kann sie später jemand lesen.</p>";
+  setStatus("Du bewahrst die Schriftrolle als besonderes Relikt auf.");
+  addLog("Geheimnisvolle Schriftrolle: aufbewahrt.");
+ }else{
+  recordWorldDecision("W1-07","burned");
+  $("challenge").innerHTML="<h3>Asche im Wind</h3><p>Du hältst die Schriftrolle in die Flamme. Die fremden Zeichen kräuseln sich und werden zu Asche. Eine Entscheidung ist unumkehrbar: Diese Botschaft wird dir nicht mehr helfen können.</p>";
+  setStatus("Die Schriftrolle ist verbrannt. Ihre Botschaft ist verloren.");
+  addLog("Geheimnisvolle Schriftrolle: verbrannt.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
