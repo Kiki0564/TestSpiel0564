@@ -26,7 +26,7 @@ main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
 .cell.done{background:#eee}
 .cell .num{align-self:flex-start;font-size:.7rem;font-weight:700}
 .cell small{font-size:.62rem;line-height:1.15;overflow-wrap:anywhere}
-.piece{font-size:1.3rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}.piece svg{display:block;width:46px;height:46px}
+.piece{font-size:1.3rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}.piece svg{display:block;width:26px;height:26px}
 .actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
 button,select{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:.65rem .85rem;min-height:48px}
 button:focus-visible,select:focus-visible{outline:3px solid #555;outline-offset:3px}
@@ -45,7 +45,7 @@ button:disabled{opacity:.45}
 .muted{color:var(--muted)}
 #log{max-height:150px;overflow:auto;padding-left:1.25rem;margin:.5rem 0}
 .picker{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.65rem}
-.picker button{min-width:58px;font-size:1.3rem;display:inline-flex;align-items:center;justify-content:center}.picker button svg{display:block;width:52px;height:52px}
+.picker button{min-width:44px;min-height:42px;padding:.3rem;font-size:1.3rem;display:inline-flex;align-items:center;justify-content:center}.picker button svg{display:block;width:32px;height:32px}
 .picker button[aria-pressed=true]{background:#111;color:#fff;outline:3px double #111;outline-offset:2px}
 .world-art{border:2px solid #111;border-radius:10px;margin-top:.8rem;padding:.7rem;background:#fff}
 .world-art svg{display:block;width:100%;height:auto;max-height:170px}
@@ -85,12 +85,12 @@ let types;
 const symbols={start:"⌂",safe:"○",puzzle:"◇",treasure:"◆",event:"?",shortcut:"↗",danger:"⚠",world:"✧",secret:"◈",goal:"★"};
 const labels={start:"Start",safe:"Weg",puzzle:"Rätsel",treasure:"Relikt",event:"Ereignis – Karte ziehen",shortcut:"Geheimgang",danger:"Falle",world:"Weltbesonderheit",secret:"Altes Zeichen",goal:"Tempel"};
 const pieces=[
- '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M12 19 17 8h29l7 11-7 4H17zM21 22q2-7 11-7t11 7l-3 10H24zM18 33l-8 9-2 17h18l5-8 5 8h18l-3-18-10-8-10 5zM10 37 4 46l7 8 8-12zM47 36l8 8-5 8-9-10z"/><path fill="none" stroke="currentColor" stroke-width="4" d="M48 27q13 0 10 12t-12 5"/><circle cx="49" cy="27" r="5" fill="#fff" stroke="currentColor" stroke-width="3"/><path fill="#fff" d="M25 22h14v3H25z"/></svg>',
- '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M17 22Q18 5 32 5t15 17l-7-3-5 7H25l-4-7zM23 25h18l4 10-6 7H25l-6-7zM15 42l17-5 17 5 6 16H9z"/><path fill="none" stroke="currentColor" stroke-width="3.5" d="M49 4Q64 31 48 59M13 13l38 39M13 13l2 13m-2-13 13 2"/><path fill="#fff" d="M26 28h12v3H26z"/></svg>',
- '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M18 18 22 5h20l5 13-6 8H23zM13 28h38l5 15-8 8H16l-8-8zM14 50h36l7 8H7z"/><path fill="#fff" d="m25 17 7-8 7 8-7 5zM20 31h24v4H20zM29 28h6v15h-6z"/><path fill="none" stroke="currentColor" stroke-width="4" d="m11 30-7 9 10 10m39-19 7 9-10 10"/></svg>',
- '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M7 25 21 5l7 16 7-12 21 18-10 4H17zM22 30h20l5 12-7 8H24l-7-8zM13 49l19-7 19 7 5 9H8z"/><path fill="none" stroke="currentColor" stroke-width="4" d="M51 25V8m-8 8h16"/><circle cx="51" cy="7" r="5" fill="currentColor"/><path fill="#fff" d="M26 33h12v3H26zM28 41h8v4h-8z"/></svg>',
- '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M8 21q2-12 16-14h18q11 4 14 14l-7 4H15zM22 27h20l5 11-7 8H24l-7-8zM12 47l20-7 20 7 6 11H6z"/><path fill="none" stroke="currentColor" stroke-width="4" d="M8 13 4 33l9 5m43-25 4 20-9 5"/><path fill="none" stroke="currentColor" stroke-width="3" d="M47 40v-9h9v9z"/><path fill="#fff" d="M26 30h12v3H26z"/></svg>',
- '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M11 25Q13 5 32 5t21 20l-9 5H20zM22 29h20l6 12-7 8H23l-7-8zM11 49l21-8 21 8 5 9H6z"/><path fill="none" stroke="currentColor" stroke-width="4" d="M51 8Q64 31 48 59M12 18 5 32l9 6"/><path fill="currentColor" d="m9 31-5 6 9 3 4-5zM46 35l8-5 6 7-9 4z"/><path fill="#fff" d="M26 32h12v3H26z"/></svg>'
+ '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M5 15 10 8h28l5 7-5 3H10zM16 19q8-7 16 0l-2 9H18zM14 28l-8 7 2 11h28l4-11-8-7-8 4z"/><path fill="none" stroke="currentColor" stroke-width="3" d="M35 24q9 0 8 8l-5 4"/><circle cx="40" cy="24" r="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path fill="#fff" d="M19 21h10v2H19z"/></svg>',
+ '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M14 18Q15 4 25 4t12 14l-6-3-4 5H19l-3-5zM19 21h13l4 7-5 6H20l-5-6zM12 33l13-4 12 4 5 14H7z"/><path fill="none" stroke="currentColor" stroke-width="2.8" d="M38 3Q50 24 38 46M9 10l29 28M9 10l2 11m-2-11 11 2"/><path fill="#fff" d="M21 23h9v2h-9z"/></svg>',
+ '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M15 14 19 3h12l4 11-5 7H20zM11 22h26l4 13-6 6H13l-6-6zM12 40h24l4 7H8z"/><path fill="#fff" d="m21 13 4-6 4 6-4 3zM17 25h14v3H17zM23 23h4v12h-4z"/><path fill="none" stroke="currentColor" stroke-width="2.5" d="m10 24-6 9 8 6m26-15 6 9-8 6"/></svg>',
+ '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M5 19 17 2l5 14 5-9 16 15-8 3H13zM18 25h13l5 8-5 7H17l-5-7zM10 40l15-5 14 5 4 7H6z"/><path fill="none" stroke="currentColor" stroke-width="3" d="M39 22V8m-6 7h12"/><circle cx="39" cy="7" r="3" fill="currentColor"/><path fill="#fff" d="M20 27h9v2h-9z"/></svg>',
+ '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M8 16Q10 5 24 5t16 11l-6 4H14zM17 21h14l4 8-5 6H18l-5-6zM9 36l15-5 15 5 4 11H5z"/><path fill="none" stroke="currentColor" stroke-width="3" d="M9 12 5 30l7 3m27-21 4 18-7 3"/><rect x="31" y="31" width="9" height="12" rx="2" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M35 29v-3" stroke="currentColor" stroke-width="2"/></svg>',
+ '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M9 20Q11 3 24 3t15 17l-7 4H16zM18 24h12l5 8-5 7H18l-5-7zM8 40l16-6 16 6 3 7H5z"/><path fill="none" stroke="currentColor" stroke-width="3" d="M39 5Q48 24 38 46M10 15 4 27l7 5"/><path fill="currentColor" d="m5 26-3 7 8 2 4-5z"/><path fill="#fff" d="M20 26h8v2h-8z"/></svg>'
 ];
 const pieceNames=["Forscher","Bogenschütze","Ritter","Magier","Schatzsucher","Waldläufer"];
 let state={pos:0,relics:0,lives:3,visited:[],worldUsed:[],secretFound:[],secretFragments:0,worldSeals:[],bossDefeated:false,bossTrial:null,missionComplete:false,mission:1,piece:0,puzzleSerial:0,gameSeed:freshSeed(),trackLength:0,types:[],lastDie:"–",movesLeft:0};
