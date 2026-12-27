@@ -885,6 +885,43 @@ function resolveTalkingTree(choice){
  }
  render();save();return true;
 }
+function showPoisonGarden(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-03";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Den giftigen Garten hast du bereits durchquert.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der giftige Garten";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Ein schmaler Pfad führt in einen Garten voller fremdartiger Pflanzen. Drei Gewächse stehen vor dem Ausgang: eine silberblaue Mondblüte, ein violetter Dornkelch und ein weißes Heilblatt. Eine Tafel warnt: „Nur wer zuerst das Gift erkennt, dann den Schutz wählt und zuletzt die Heilung berührt, kann den Garten unversehrt verlassen.“";$("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Welche Reihenfolge ist richtig?";$("challenge").append(q);
+ const choices=[["Dornkelch → Mondblüte → Heilblatt","thorn-moon-heal"],["Mondblüte → Heilblatt → Dornkelch","moon-heal-thorn"],["Heilblatt → Dornkelch → Mondblüte","heal-thorn-moon"],["Dornkelch → Heilblatt → Mondblüte","thorn-heal-moon"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolvePoisonGarden(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Erkenne die richtige Pflanzenfolge, bevor du den Garten verlässt.");return true;
+}
+function resolvePoisonGarden(order){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-03")return false;
+ if(!["thorn-moon-heal","moon-heal-thorn","heal-thorn-moon","thorn-heal-moon"].includes(order))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-03"))return false;
+ state.resolvedSurprises.push("W2-03");state.activeSurprise=null;
+ if(order==="thorn-moon-heal"){
+  addSpecialItem("relics","moonleaf-antidote-relic");
+  recordWorldDecision("W2-03","garden-sequence-solved");
+  $("challenge").innerHTML="<h3>Der Garten gibt sein Geheimnis frei</h3><p>Du erkennst den Dornkelch als Giftpflanze, nutzt die Mondblüte als Schutz und berührst zuletzt das weiße Heilblatt. Die Pflanzen neigen sich zur Seite. Zwischen ihren Wurzeln findest du ein kleines Fläschchen mit einem Mondblatt-Extrakt, das du als besonderes Relikt aufbewahrst.</p>";
+  setStatus("Du hast die Pflanzenfolge gelöst und das Mondblatt-Gegengift gefunden.");
+  addLog("Giftiger Garten: Pflanzenfolge gelöst, Mondblatt-Gegengift erhalten.");
+ }else{
+  recordWorldDecision("W2-03","garden-sequence-failed");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Die Pflanzen setzen sich zur Wehr</h3><p>Du berührst die Gewächse in der falschen Reihenfolge. Violetter Nebel quillt aus den Blüten. Du kannst dich gerade noch aus dem Garten retten, verlierst dabei aber ein Leben. Der Pfad hinter dir schließt sich.</p>";
+  setStatus("Die Pflanzenfolge war falsch – ein Leben verloren. Verbleibend: "+state.lives+".");
+  addLog("Giftiger Garten: falsche Pflanzenfolge, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
