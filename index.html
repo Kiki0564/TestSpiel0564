@@ -142,7 +142,7 @@ function makePuzzle(){
   const forms=["○","△","□","◇"],a=Math.floor(Math.random()*4),seq=[0,1,2,0,1];
   const shown=seq.map(n=>forms[(a+n)%4]);
   const answer=forms[(a+2)%4],opts=shuffle([answer,forms[a],forms[(a+1)%4],forms[(a+3)%4]]);
-  p={kind:"Formenrhythmus",prompt:"Welche Form folgt im wiederkehrenden Muster?",visual:shown.join("　　")+"　　?",opts,answer:opts.indexOf(answer),why:"Das Muster wiederholt vier Formen in derselben Reihenfolge.",hints:["Suche den Abschnitt, der sich wiederholt.","Die Folge beginnt nach vier Formen wieder von vorn.","Nach "+shown.slice(0,3).join(", ")+" kommt "+answer+"."]};
+  p={kind:"Formenrhythmus",prompt:"Welche Form folgt im wiederkehrenden Muster?",visual:shown.join("　　")+"　　?",opts,answer:opts.indexOf(answer),why:"Die ersten drei Formen wiederholen sich: "+shown[0]+", "+shown[1]+", "+shown[2]+". Danach beginnt das Muster erneut. Deshalb folgt "+answer+".",hints:["Suche eine Gruppe aus drei Formen, die sich wiederholt.","Die ersten drei Formen erscheinen danach erneut.","Nach "+shown[0]+" und "+shown[1]+" folgt "+answer+"."]};
  }else if(pick===2){
   const left=6+Math.floor(Math.random()*7),right=1+Math.floor(Math.random()*4),missing=left-right;
   const opts=numericOptions(missing,[missing+1,Math.max(1,missing-1),left]);
