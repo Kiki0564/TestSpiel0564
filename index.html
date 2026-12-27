@@ -401,7 +401,9 @@ function render(){
 }
 function renderPicker(){ $("piecePicker").innerHTML="";pieces.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML=p;b.title=pieceNames[i];b.setAttribute("aria-label",pieceNames[i]);b.setAttribute("aria-pressed",String(i===state.piece));b.onclick=()=>{state.piece=i;render();save();};$("piecePicker").append(b);});}
 function showCard(c){
- $("challenge").innerHTML="";const h=document.createElement("h3");h.textContent="Ereigniskarte: "+c[0];$("challenge").append(h);
+ $("challenge").innerHTML="";const world=Math.floor((state.mission-1)/5),emblem=(worldCellSymbols[world]||{}).event||"◇";
+ const stamp=document.createElement("div");stamp.className="move";stamp.textContent=emblem+"  "+worldNames[world]+"  "+emblem;$("challenge").append(stamp);
+ const h=document.createElement("h3");h.textContent="Ereigniskarte: "+c[0];$("challenge").append(h);
  const p=document.createElement("p");p.textContent=c[1];$("challenge").append(p);
  if(c[2]==="move"){const m=document.createElement("div");m.className="move";m.textContent=(c[3]>0?"➜ Vorwärts: ":"← Rückwärts: ")+Math.abs(c[3])+" Felder";$("challenge").append(m);}
 }
