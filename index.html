@@ -129,12 +129,8 @@ function makePuzzle(){
   const opts=shuffle([missing,missing+1,Math.max(1,missing-1),left]);
   p={kind:"Waagenprüfung",prompt:"Die Waage ist im Gleichgewicht. Wie viele Steine fehlen rechts?",visual:"LINKS　● ".repeat(0)+"LINKS: "+"● ".repeat(left)+"\nRECHTS: "+"● ".repeat(right)+" + ?",opts:opts.map(String),answer:opts.indexOf(missing),why:"Rechts fehlen "+left+" − "+right+" = "+missing+" Steine.",hints:["Beide Seiten müssen gleich viele Steine haben.","Zähle die Steine auf beiden Seiten.","Ziehe die rechte vorhandene Anzahl von der linken ab."]};
  }else if(pick===3){
-  const digits=shuffle([1,2,3,4,5]).slice(0,3),target=shuffle(digits),[x,y,z]=target;
-  const perms=[[x,y,z],[x,z,y],[y,x,z],[y,z,x],[z,x,y],[z,y,x]];
-  const wrong=shuffle(perms.filter(q=>q.join("")!==target.join(""))).slice(0,3);
-  const choices=shuffle([target,...wrong]),opts=choices.map(q=>q.join(" – "));
-  const clues=["Die "+x+" steht an erster Stelle.","Die "+y+" steht zwischen den beiden anderen Ziffern."];
-  p={kind:"Logikschloss",prompt:"Finde die einzige Reihenfolge, die beide Hinweise erfüllt.",visual:"Ziffern: "+digits.join(" · ")+"\nHinweis 1: "+clues[0]+"\nHinweis 2: "+clues[1],opts,answer:opts.indexOf(target.join(" – ")),why:"Nur "+target.join(" – ")+" erfüllt beide Hinweise: "+clues.join(" ") ,hints:["Beginne mit der Ziffer, deren Platz festgelegt ist.","Die mittlere Ziffer ist ebenfalls eindeutig festgelegt.","Die Reihenfolge lautet "+target.join(" – ")+"."]};
+  const digits=shuffle([1,2,3,4,5,6]).slice(0,3),target=shuffle(digits),[x,y,z]=target;
+  p={kind:"Drehradschloss",wheel:true,code:target,prompt:"Stelle die drei Zahlenräder so ein, dass alle Hinweise erfüllt sind.",visual:"Verfügbare Ziffern: "+digits.join(" · ")+"\nHinweis 1: Die "+x+" steht an erster Stelle.\nHinweis 2: Die "+y+" steht vor der "+z+".",opts:[],answer:0,why:"Die erste Stelle ist "+x+". Von den beiden übrigen Ziffern muss "+y+" vor "+z+" stehen. Daher lautet der Code "+target.join(" – ")+".",hints:["Der erste Hinweis legt das linke Rad fest.","Die beiden übrigen Ziffern können nur noch auf den mittleren und rechten Platz.","Der einzige passende Code ist "+target.join(" – ")+"."]};
  }else if(pick===4){
   const n=2+Math.floor(Math.random()*5),turns=2+Math.floor(Math.random()*3),answer=n*turns;
   const opts=shuffle([answer,answer+n,answer-n,answer+2]);
