@@ -1041,6 +1041,43 @@ function resolveMysteriousWanderer(choice){
  }
  render();save();return true;
 }
+function showStoneTablets(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-07";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Die drei Steintafeln hast du bereits entziffert.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Die drei Steintafeln";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="In einer überwucherten Tempelhalle stehen drei Steintafeln. Auf der ersten ist ein Samenkorn zu sehen, auf der zweiten ein junger Baum und auf der dritten ein mächtiger Baum mit Früchten. Darunter steht: „Ordne den Weg des Lebens, vom Anfang bis zur Reife.“";$("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Welche Reihenfolge erzählt die Geschichte richtig?";$("challenge").append(q);
+ const choices=[["Samen → junger Baum → Früchte tragender Baum","seed-young-fruit"],["Junger Baum → Samen → Früchte tragender Baum","young-seed-fruit"],["Früchte tragender Baum → Samen → junger Baum","fruit-seed-young"],["Samen → Früchte tragender Baum → junger Baum","seed-fruit-young"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveStoneTablets(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Bringe die drei Bilder in die natürliche Reihenfolge.");return true;
+}
+function resolveStoneTablets(order){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-07")return false;
+ if(!["seed-young-fruit","young-seed-fruit","fruit-seed-young","seed-fruit-young"].includes(order))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-07"))return false;
+ state.resolvedSurprises.push("W2-07");state.activeSurprise=null;
+ if(order==="seed-young-fruit"){
+  addSpecialItem("fragments","jungle-life-story-fragment");
+  recordWorldDecision("W2-07","stone-tablets-solved");
+  $("challenge").innerHTML="<h3>Die Geschichte des Lebens</h3><p>Du ordnest die Bilder richtig: Aus dem Samen wächst ein junger Baum, der schließlich Früchte trägt. Die Tafeln beginnen zu leuchten. Hinter ihnen öffnet sich ein kleines Fach. Darin liegt ein Fragment einer alten Erzählung über den Ursprung des Dschungels.</p>";
+  setStatus("Du hast die Steintafeln richtig geordnet und ein Geschichtenfragment gefunden.");
+  addLog("Drei Steintafeln: Reihenfolge gelöst, Fragment der Lebensgeschichte erhalten.");
+ }else{
+  recordWorldDecision("W2-07","stone-tablets-misread");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Die Tafeln verstummen</h3><p>Die Bilder geraten durcheinander. Ein dumpfer Stoß erschüttert die Halle, und Staub fällt von der Decke. Du kannst dich rechtzeitig in Sicherheit bringen, verlierst dabei aber ein Leben. Die Tafeln bleiben dunkel.</p>";
+  setStatus("Die Reihenfolge war falsch – ein Leben verloren. Verbleibend: "+state.lives+".");
+  addLog("Drei Steintafeln: falsch geordnet, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
