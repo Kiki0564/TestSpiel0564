@@ -268,7 +268,7 @@ const missionLandmarks=[
 '<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V50h120v78M290 50h140"/><path d="M330 50l30-35 30 35M340 80h40v48h-40z"/></g>',
 '<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V40h120v88M290 40h140"/><path d="M330 60h60v50h-60z"/><path d="M360 20v30m-15-15h30"/></g>'
 ];
-function updateMissionHeading(){const n=((state.mission-1)%missionNames.length);const world=Math.floor((state.mission-1)/5);$("missionTitle").textContent="Mission "+state.mission+": "+missionNames[n];$("missionText").textContent=missionBriefs[n];const motif=missionLandmarks[state.mission-1];const scene='<svg viewBox="0 0 720 150" role="img" aria-label="Missionsschauplatz: '+missionNames[n]+'"><rect x="1" y="1" width="718" height="148" rx="8" fill="#fff" stroke="#111" stroke-width="2"/><path d="M0 132H720" stroke="#111" stroke-width="3"/><g fill="none" stroke="#111" stroke-width="2"><circle cx="70" cy="35" r="15"/><path d="M70 10v-8m0 66v-8M45 35h-8m66 0h-8M560 25l8 8-8 8-8-8zM625 95l6 6-6 6-6-6z"/></g><g transform="translate(-792 -145) scale(3.2)">'+motif+'</g></svg>';$("worldArt").innerHTML=scene;document.title=missionNames[n]+" – Chroniken der vergessenen Welten";}
+function updateMissionHeading(){const n=((state.mission-1)%missionNames.length);const world=Math.floor((state.mission-1)/5);$("missionTitle").textContent="Mission "+state.mission+": "+missionNames[n];$("missionText").textContent=missionBriefs[n];$("worldArt").innerHTML=worldArt[world];document.title=missionNames[n]+" – Chroniken der vergessenen Welten";}
 function save(){state.puzzleSerial=puzzleSerial;state.types=types;state.cardBag=cardBag;state.activePuzzle=activePuzzle;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;$("answerFeedback").textContent="";}
@@ -345,11 +345,13 @@ function answer(i){
  let outcome="",moved=false;
  const moveBy=n=>{const before=state.pos;state.pos=Math.max(0,Math.min(types.length-1,state.pos+n));moved=state.pos!==before;return state.pos-before;};
  if(ok){
+  if((p.hintsShown||0)>=3){outcome="Keine Belohnung: Du hast alle drei Hinweise verwendet. Das Rätsel ist trotzdem richtig gelöst.";}else{
   const roll=Math.random();
   if(roll<0.38){state.relics++;outcome="Belohnung: Du findest ein Relikt!";}
   else if(roll<0.63){state.lives=Math.min(5,state.lives+1);outcome="Belohnung: Du erhältst ein zusätzliches Leben. Leben: "+state.lives+".";}
   else if(roll<0.88){const n=moveBy(1+Math.floor(Math.random()*3));outcome=n>0?"Belohnung: Ein geheimer Durchgang bringt dich "+n+" Feld(er) vorwärts – auf Feld "+state.pos+".":"Belohnung: Der Weg ist frei, aber du bist bereits am Ende des Pfades.";}
   else outcome="Belohnung: Du hast das Rätsel ohne weitere Gefahr gemeistert. Du darfst stehen bleiben.";
+  }
  }else{
   const roll=Math.random();
   if(roll<0.48){state.lives=Math.max(0,state.lives-1);outcome="Folge: Du verlierst ein Leben. Verbleibend: "+state.lives+".";}
