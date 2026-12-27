@@ -843,6 +843,48 @@ function resolveJungleTemple(order){
  }
  render();save();return true;
 }
+function showTalkingTree(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-02";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Der sprechende Baum hat dir seine Früchte bereits angeboten.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der sprechende Baum";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Ein uralter Baum neigt seine knorrigen Äste zu dir. In seiner Krone leuchten drei Früchte: eine blaue Frucht mit Tautropfen, eine goldene Frucht mit einem eingeritzten Auge und eine rote Frucht, die warm pulsiert. „Jede trägt ein Geschenk“, flüstert der Baum. „Wähle nicht mit den Augen allein.“";$("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Welche Frucht nimmst du?";$("challenge").append(q);
+ const choices=[["Die blaue Frucht des Taus","blue"],["Die goldene Frucht des Auges","gold"],["Die rote Frucht des Feuers","red"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveTalkingTree(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Der Baum wartet geduldig auf deine Wahl.");return true;
+}
+function resolveTalkingTree(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-02")return false;
+ if(!["blue","gold","red"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-02"))return false;
+ state.resolvedSurprises.push("W2-02");state.activeSurprise=null;
+ if(choice==="blue"){
+  const before=state.lives;state.lives=Math.min(3,state.lives+1);
+  recordWorldDecision("W2-02",state.lives>before?"blue-fruit-healed":"blue-fruit-no-heal-needed");
+  $("challenge").innerHTML="<h3>Frische Kraft</h3><p>Die blaue Frucht schmeckt nach Regen und kühlem Quellwasser. Wärme breitet sich in dir aus. "+(state.lives>before?"Du erhältst ein Leben zurück.":"Deine Lebenskraft ist bereits vollständig, doch du fühlst dich erfrischt.")+"</p>";
+  setStatus(state.lives>before?"Die blaue Frucht stellt ein Leben wieder her.":"Du bist bereits bei voller Lebenskraft.");
+  addLog("Sprechender Baum: blaue Frucht gewählt; Leben "+before+" → "+state.lives+".");
+ }else if(choice==="gold"){
+  addSpecialItem("fragments","tree-eye-seed-fragment");
+  recordWorldDecision("W2-02","golden-fruit-chosen");
+  $("challenge").innerHTML="<h3>Das Auge des Waldes</h3><p>Die goldene Frucht öffnet sich in deiner Hand. Im Inneren liegt ein winziger Samen, auf dem ein Auge zu erkennen ist. Der Baum erklärt: „Er wird dir zeigen, was zwischen den Zeilen verborgen liegt.“ Du bewahrst ihn als Fragment auf.</p>";
+  setStatus("Du erhältst das Fragment des Waldauges.");
+  addLog("Sprechender Baum: goldenes Fruchtfragment erhalten.");
+ }else{
+  addSpecialItem("artifacts","ember-heart-fruit");
+  recordWorldDecision("W2-02","red-fruit-chosen");
+  $("challenge").innerHTML="<h3>Das Herz der Glut</h3><p>Die rote Frucht pulsiert wie eine kleine Flamme. Als du hineinbeißt, bleibt ein warmer, glühender Kern zurück. Der Baum nennt ihn „Herz der Glut“ – ein Artefakt, das später eine kalte oder erstarrte Vorrichtung beeinflussen könnte.</p>";
+  setStatus("Du erhältst das Artefakt Herz der Glut.");
+  addLog("Sprechender Baum: Herz der Glut erhalten.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
