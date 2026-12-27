@@ -516,6 +516,43 @@ function resolveDeadlyFloorPlate(choice){
  }
  render();save();return true;
 }
+function showAwakeningSphinx(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-04";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Die Sphinx hat dich bereits geprüft.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Die erwachende Sphinx";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Als du dich der steinernen Sphinx näherst, öffnen sich ihre Augen. Sand rieselt von ihren Flügeln. „Ich bewache nicht Gold, sondern den Verstand der Reisenden. Antworte mit Bedacht: Was wird größer, je mehr man davon wegnimmt?“";$("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Welche Antwort gibst du der Sphinx?";$("challenge").append(q);
+ const choices=[["Ein Loch","hole"],["Ein Schatten","shadow"],["Ein Geheimnis","secret"],["Ein Feuer","fire"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveAwakeningSphinx(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Die Sphinx wartet auf deine Antwort.");return true;
+}
+function resolveAwakeningSphinx(answer){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-04")return false;
+ if(!["hole","shadow","secret","fire"].includes(answer))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-04"))return false;
+ state.resolvedSurprises.push("W1-04");state.activeSurprise=null;
+ if(answer==="hole"){
+  addSpecialItem("relics","sphinx-guardian-relic");
+  recordWorldDecision("W1-04","respected");
+  $("challenge").innerHTML="<h3>Die Sphinx erkennt deinen Verstand</h3><p>„Richtig“, grollt die Sphinx. „Ein Loch wird größer, je mehr man daraus entfernt.“ Sie senkt den Kopf und legt ein kleines Schutzrelikt vor dich. Ihr Blick bleibt freundlich auf dir ruhen.</p>";
+  setStatus("Die Sphinx gewährt dir ein Schutzrelikt.");
+  addLog("Erwachende Sphinx: Rätsel gelöst, Schutzrelikt erhalten.");
+ }else{
+  recordWorldDecision("W1-04","misjudged");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Der Zorn der Sphinx</h3><p>Die Sphinx schließt die Augen. „Du hast meine Prüfung nicht bestanden.“ Eine gewaltige Sandwolke fegt durch die Kammer. Du verlierst ein Leben, bevor sich der Wächter wieder zu Stein verwandelt.</p>";
+  setStatus("Die Antwort war falsch – ein Leben verloren. Verbleibend: "+state.lives+".");
+  addLog("Erwachende Sphinx: Antwort falsch, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
