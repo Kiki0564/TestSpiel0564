@@ -754,6 +754,58 @@ function resolveGoldenScarab(choice){
  }
  render();save();return true;
 }
+function showSunGate(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-10";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Das Tor der Sonne hast du bereits untersucht.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Das Tor der Sonne";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Am Ende des Korridors erhebt sich ein gewaltiges Tor aus hellem Stein. Drei Vertiefungen zeigen die Symbole Sonne, Wasser und Stern. Darunter steht: „Am Anfang steht das Licht. Ihm folgt, was Leben trägt. Zuletzt weist der Stern den Weg.“ Du kannst die Symbole in die richtige Reihenfolge bringen, das Tor mit einem deiner besonderen Gegenstände untersuchen oder den Seitengang nehmen."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie möchtest du das Tor passieren?";$("challenge").append(q);
+ const choices=[["Die drei Symbole richtig anordnen","solve"],["Einen besonderen Gegenstand einsetzen","item"],["Den Seitengang nehmen","detour"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveSunGate(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Das Tor der Sonne verlangt eine Entscheidung.");return true;
+}
+function resolveSunGate(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-10")return false;
+ if(!["solve","item","detour"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-10"))return false;
+ state.resolvedSurprises.push("W1-10");state.activeSurprise=null;
+ if(choice==="solve"){
+  addSpecialItem("keys","sun-gate-key");
+  addSpecialItem("fragments","sun-gate-fragment");
+  recordWorldDecision("W1-10","symbols-solved");
+  $("challenge").innerHTML="<h3>Das Tor öffnet sich</h3><p>Du ordnest Sonne, Wasser und Stern richtig an. Das Tor gleitet auf. In einer kleinen Kammer findest du einen Sonnenschlüssel und ein Fragment mit einer Inschrift. Es scheint zu den Zeichen aus der Schriftrolle und der Oase zu passen.</p>";
+  setStatus("Du erhältst einen Sonnenschlüssel und ein weiteres Fragment.");
+  addLog("Tor der Sonne: Symbole gelöst, Schlüssel und Fragment gefunden.");
+ }else if(choice==="item"){
+  const candidates=[["keys","buried-passage-key"],["keys","scarab-hidden-room-key"],["artifacts","pharaoh-gear-artifact"],["artifacts","pharaoh-spirit-signet"],["artifacts","sarcophagus-scarab-seal"],["artifacts","sun-floor-plate-compass"],["relics","desert-sun-relic"],["relics","golden-scarab-charm"],["relics","oasis-water-relic"],["fragments","pharaoh-grave-fragment"],["fragments","pharaoh-spirit-knowledge-fragment"],["fragments","eight-lights-scroll-fragment"]];
+  let used=null;for(const [type,id] of candidates){if(hasSpecialItem(type,id)){used={type,id};break;}}
+  if(used){
+   removeSpecialItem(used.type,used.id);
+   addSpecialItem("keys","sun-gate-key");
+   recordWorldDecision("W1-10","item-used-"+used.id);
+   $("challenge").innerHTML="<h3>Ein Gegenstand öffnet den Weg</h3><p>Du setzt "+used.id+" in die passende Vertiefung. Das Tor erkennt die alte Magie und öffnet sich. Der eingesetzte Gegenstand bleibt im Mechanismus zurück. Du erhältst dafür einen Sonnenschlüssel aus der geöffneten Kammer.</p>";
+   setStatus("Ein besonderer Gegenstand wurde eingesetzt. Du erhältst einen Sonnenschlüssel.");
+   addLog("Tor der Sonne: besonderen Gegenstand eingesetzt, Sonnenschlüssel erhalten.");
+  }else{
+   recordWorldDecision("W1-10","item-route-unavailable");
+   $("challenge").innerHTML="<h3>Kein passender Gegenstand</h3><p>Du findest in deinem Gepäck keinen Gegenstand, der zum Tor passt. Der Mechanismus bleibt still. Du kannst den Seitengang nutzen und gehst ohne Belohnung weiter.</p>";
+   setStatus("Kein passender Gegenstand vorhanden. Du kannst dennoch weitergehen.");
+   addLog("Tor der Sonne: kein geeigneter Gegenstand; alternativer Durchgang genutzt.");
+  }
+ }else{
+  recordWorldDecision("W1-10","detour");
+  $("challenge").innerHTML="<h3>Der Weg an der Seite</h3><p>Du verzichtest auf das Tor und folgst einem engen Seitengang. Er führt dich sicher auf die andere Seite. Das Geheimnis des Tores bleibt ungelöst, doch dein Weg ist nicht versperrt.</p>";
+  setStatus("Du hast einen alternativen Weg gefunden. Die Kampagne geht normal weiter.");
+  addLog("Tor der Sonne: Seitengang gewählt.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
