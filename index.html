@@ -806,6 +806,43 @@ function resolveSunGate(choice){
  }
  render();save();return true;
 }
+function showJungleTemple(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-01";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Den Tempel im Dickicht hast du bereits erforscht.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der Tempel im Dickicht";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Zwischen Lianen und riesigen Farnen entdeckst du eine überwucherte Tempelfassade. Drei Tierzeichen sind in den Stein gemeißelt: Schlange, Affe und Papagei. Über dem Eingang steht: „Zuerst gleitet der lautlose Wächter, dann ruft der Hüter der Früchte, zuletzt kündigt der Bote des Himmels den Morgen an.“ Drei Nischen warten auf die richtigen Zeichen."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Welche Reihenfolge öffnet den Tempel?";$("challenge").append(q);
+ const choices=[["Schlange → Affe → Papagei","snake-monkey-parrot"],["Affe → Papagei → Schlange","monkey-parrot-snake"],["Papagei → Schlange → Affe","parrot-snake-monkey"],["Schlange → Papagei → Affe","snake-parrot-monkey"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveJungleTemple(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Die Tierzeichen müssen in der richtigen Reihenfolge eingesetzt werden.");return true;
+}
+function resolveJungleTemple(order){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-01")return false;
+ if(!["snake-monkey-parrot","monkey-parrot-snake","parrot-snake-monkey","snake-parrot-monkey"].includes(order))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-01"))return false;
+ state.resolvedSurprises.push("W2-01");state.activeSurprise=null;
+ if(order==="snake-monkey-parrot"){
+  addSpecialItem("keys","jungle-temple-key");
+  recordWorldDecision("W2-01","temple-opened");
+  $("challenge").innerHTML="<h3>Der Tempel erwacht</h3><p>Die Schlange gleitet über die erste Nische, der Affe folgt, und zuletzt dreht sich der Papagei zum Licht. Die Tempeltür öffnet sich. Auf einem Sockel liegt ein grüner Schlüssel mit Blattmuster. Du nimmst ihn an dich.</p>";
+  setStatus("Der Tempel ist geöffnet. Du erhältst den Dschungelschlüssel.");
+  addLog("Tempel im Dickicht: Tierzeichen richtig geordnet, Dschungelschlüssel erhalten.");
+ }else{
+  recordWorldDecision("W2-01","temple-sealed");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Der Tempel bleibt verschlossen</h3><p>Die Zeichen leuchten kurz auf, doch die Reihenfolge stimmt nicht. Aus dem Tempel schießt eine Wolke aus stechendem Staub. Du weichst zurück, verlierst dabei aber ein Leben. Die Nischen versinken wieder im Stein.</p>";
+  setStatus("Die Reihenfolge war falsch – ein Leben verloren. Verbleibend: "+state.lives+".");
+  addLog("Tempel im Dickicht: Zeichen falsch geordnet, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
