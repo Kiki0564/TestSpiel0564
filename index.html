@@ -333,16 +333,11 @@ function boardCell(i,cols,rows,mission){
  const forkIndex=types.indexOf("fork");
  if(forkIndex>=0&&i>=forkIndex){
   const origin=path[forkIndex]||{x:Math.floor(cols/2),y:0};
-  const merge={x:origin.x,y:origin.y+2};
   if(i===forkIndex)return origin;
   if(i===forkIndex+1)return {x:origin.x-1,y:origin.y+1};
   if(i===forkIndex+2)return {x:origin.x+1,y:origin.y+1};
-  if(i===forkIndex+3)return merge;
-  const base=path[i]||{x:i%cols,y:Math.floor(i/cols)};
-  const mergeBase=path[forkIndex+3]||{x:merge.x,y:merge.y};
-  const shiftX=merge.x-mergeBase.x;
-  const shiftY=merge.y-mergeBase.y;
-  return {x:base.x+shiftX,y:base.y+shiftY};
+  // Keep the merge and every later tile on the original world-specific track.
+  return path[i]||{x:i%cols,y:Math.floor(i/cols)};
  }
  return path[i]||{x:i%cols,y:Math.floor(i/cols)};
 }
