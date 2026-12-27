@@ -964,6 +964,43 @@ function resolveJungleBridge(choice){
  }
  render();save();return true;
 }
+function showNatureAltar(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-05";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Den Altar der Natur hast du bereits geprüft.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der Altar der Natur";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Tief im Dschungel öffnet sich eine Lichtung. Vier steinerne Schalen umgeben einen moosbewachsenen Altar: Wasser, Erde, Feuer und Luft. Eine Inschrift lautet: „Was die Wurzeln trinken, was sie hält, was sie wandelt und was ihre Samen trägt – in dieser Ordnung erwacht der Kreislauf.“";$("challenge").append(story);
+ const q=document.createElement("p");q.textContent="In welcher Reihenfolge aktivierst du die vier Elemente?";$("challenge").append(q);
+ const choices=[["Wasser → Erde → Feuer → Luft","water-earth-fire-air"],["Erde → Wasser → Luft → Feuer","earth-water-air-fire"],["Feuer → Luft → Wasser → Erde","fire-air-water-earth"],["Luft → Feuer → Erde → Wasser","air-fire-earth-water"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveNatureAltar(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Lies die Inschrift aufmerksam und bringe die Elemente in die richtige Reihenfolge.");return true;
+}
+function resolveNatureAltar(order){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-05")return false;
+ if(!["water-earth-fire-air","earth-water-air-fire","fire-air-water-earth","air-fire-earth-water"].includes(order))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-05"))return false;
+ state.resolvedSurprises.push("W2-05");state.activeSurprise=null;
+ if(order==="water-earth-fire-air"){
+  addSpecialItem("artifacts","nature-cycle-artifact");
+  recordWorldDecision("W2-05","nature-cycle-awakened");
+  $("challenge").innerHTML="<h3>Der Kreislauf erwacht</h3><p>Du folgst der Inschrift: Wasser nährt die Wurzeln, Erde gibt ihnen Halt, Feuer verwandelt das Alte und Luft trägt die neuen Samen davon. Die vier Schalen leuchten nacheinander auf. Aus dem Altar wächst ein kleiner, lebender Stein, in dem alle vier Kräfte ruhen. Du erhältst das Artefakt des Naturkreislaufs.</p>";
+  setStatus("Der Altar ist erwacht. Du erhältst das Artefakt des Naturkreislaufs.");
+  addLog("Altar der Natur: Elementfolge gelöst, Naturkreislauf-Artefakt erhalten.");
+ }else{
+  recordWorldDecision("W2-05","nature-cycle-failed");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Der Kreislauf gerät aus dem Gleichgewicht</h3><p>Die Schalen beginnen gleichzeitig zu beben. Ein grüner Lichtstoß schleudert dich vom Altar zurück. Du entkommst der Lichtung, verlierst dabei aber ein Leben. Der Altar verstummt.</p>";
+  setStatus("Die Reihenfolge war falsch – ein Leben verloren. Verbleibend: "+state.lives+".");
+  addLog("Altar der Natur: falsche Elementfolge, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
