@@ -479,6 +479,43 @@ function resolveDesertTreasure(choice){
  }
  render();save();return true;
 }
+function showDeadlyFloorPlate(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-03";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Die Bodenplattenfalle wurde bereits überwunden.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Tödliche Bodenplatte";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Der Gang endet vor einem Boden aus neun Steinplatten. Drei tragen ein Sonnensymbol, drei ein Auge und drei einen Skarabäus. In die Wand ist geritzt: „Das Licht weist den Anfang, das Auge bewahrt die Mitte, der Skarabäus trägt dich ans Ziel.“ Eine falsche Platte löst die Falle aus."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Welche Reihenfolge wählst du für die drei Schritte?";$("challenge").append(q);
+ const choices=[["Sonne → Auge → Skarabäus","sun-eye-scarab"],["Auge → Skarabäus → Sonne","eye-scarab-sun"],["Skarabäus → Sonne → Auge","scarab-sun-eye"],["Sonne → Skarabäus → Auge","sun-scarab-eye"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveDeadlyFloorPlate(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Die Bodenplatten warten auf deine Entscheidung.");return true;
+}
+function resolveDeadlyFloorPlate(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-03")return false;
+ if(!["sun-eye-scarab","eye-scarab-sun","scarab-sun-eye","sun-scarab-eye"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-03"))return false;
+ state.resolvedSurprises.push("W1-03");state.activeSurprise=null;
+ if(choice==="sun-eye-scarab"){
+  addSpecialItem("artifacts","sun-floor-plate-compass");
+  recordWorldDecision("W1-03","safe-path");
+  $("challenge").innerHTML="<h3>Der sichere Weg</h3><p>Die Sonne leuchtet auf, dann das Auge und zuletzt der Skarabäus. Die Platten senken sich lautlos ab und geben einen schmalen Durchgang frei. In einer Wandnische findest du einen kleinen Kompass aus Bronze – ein Artefakt, das verborgene Wege anzeigen kann.</p>";
+  setStatus("Du hast die Falle entschärft und ein Weg-Kompass-Artefakt gefunden.");
+  addLog("Tödliche Bodenplatte: sicherer Weg gefunden, Weg-Kompass erhalten.");
+ }else{
+  recordWorldDecision("W1-03","trap-triggered");
+  state.lives=Math.max(0,state.lives-1);
+  $("challenge").innerHTML="<h3>Die Falle schlägt zu</h3><p>Ein tiefes Knacken hallt durch den Gang. Die gewählte Platte kippt ab, und eine steinerne Klinge schrammt an dir vorbei. Du entkommst, verlierst dabei aber ein Leben. Die Bodenplatten verriegeln sich.</p>";
+  setStatus("Die Falle wurde ausgelöst – ein Leben verloren. Verbleibend: "+state.lives+".");
+  addLog("Tödliche Bodenplatte: Falle ausgelöst, ein Leben verloren.");
+  if(state.lives<=0){gameOver();return true;}
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
