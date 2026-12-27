@@ -161,9 +161,9 @@ function makePuzzle(){
   const n=2+Math.floor(Math.random()*5),answer=n*n,opts=shuffle([answer,answer+n,answer-n,answer+2]);
   p={kind:"Quadratfeld",prompt:"Wie viele kleine Felder enthält das vollständige Quadrat?",visual:n+" Reihen × "+n+" Spalten",opts:opts.map(String),answer:opts.indexOf(answer),why:n+" × "+n+" = "+answer+" kleine Felder.",hints:["Jede Reihe hat gleich viele Felder.","Zähle die Reihen und Spalten.","Multipliziere die Reihen mit den Spalten."]};
  }else if(pick===7){
-  const path=shuffle(["↑","→","↓","←"]),start=1+Math.floor(Math.random()*4),steps=2+Math.floor(Math.random()*4),answer=start+steps;
-  const opts=shuffle([answer,answer+1,Math.max(1,answer-1),start+steps+2]);
-  p={kind:"Wegplanung",prompt:"Eine Spielfigur geht auf jedem Schritt ein Feld weiter. Auf welchem Feld landet sie?",visual:"Startfeld: "+start+"\nSchritte: "+steps+"　"+path.slice(0,steps).join(" "),opts:opts.map(String),answer:opts.indexOf(answer),why:"Vom Feld "+start+" aus "+steps+" Schritte weiter ergibt Feld "+answer+".",hints:["Der Start zählt als Ausgangspunkt.","Jeder Pfeil bedeutet genau einen Schritt.","Addiere die Schritte zum Startfeld."]};
+  const start=1+Math.floor(Math.random()*4),steps=2+Math.floor(Math.random()*4),answer=start+steps;
+  const opts=shuffle([answer,answer+1,Math.max(1,answer-1),answer+3]);
+  p={kind:"Wegplanung",prompt:"Eine Spielfigur startet auf dem angegebenen Feld und geht jeden Schritt genau ein Feld vorwärts. Wo kommt sie an?",visual:"Startfeld: "+start+"\nWeg: "+Array.from({length:steps},()=>"→").join("　"),opts:opts.map(String),answer:opts.indexOf(answer),why:"Vom Feld "+start+" aus "+steps+" Schritte vorwärts ergibt Feld "+answer+".",hints:["Jeder Pfeil steht für genau ein Feld.","Zähle die Pfeile und beginne beim Startfeld.","Gehe "+steps+" Felder von "+start+" aus weiter."]};
  }else if(pick===8){
   const shapes=["▲","●","■","◆"],rotation=Math.floor(Math.random()*4),seq=[0,1,2,3].map(i=>shapes[(i+rotation)%4]);
   const answer=shapes[(rotation+2)%4],opts=shuffle([answer,shapes[(rotation+1)%4],shapes[(rotation+3)%4],shapes[rotation]]);
@@ -173,9 +173,9 @@ function makePuzzle(){
   const opts=shuffle([answer,answer+1,Math.max(1,answer-1),a*b]);
   p={kind:"Symbolzähler",prompt:"Jedes Symbol zählt als ein Punkt. Wie viele Punkte sind es zusammen?",visual:"▲ ".repeat(a)+"\n● ".repeat(b)+"\nGesamt: ?",opts:opts.map(String),answer:opts.indexOf(answer),why:a+" Dreiecke + "+b+" Kreise = "+answer+" Symbole.",hints:["Jedes Zeichen zählt genau einmal.","Zähle zuerst die Dreiecke und dann die Kreise.","Addiere "+a+" und "+b+"."]};
  }else if(pick===10){
-  const n=3+Math.floor(Math.random()*4),missing=2*n+1,seq=Array.from({length:5},(_,i)=>2*i+1+n-3);const answer=seq[4]+2;seq[4]="?";
-  const opts=shuffle([answer,answer+1,answer-1,answer+3]);
-  p={kind:"Zahlenreihe",prompt:"Welche Zahl fehlt am Ende der Reihe?",visual:seq.join("　→　"),opts:opts.map(String),answer:opts.indexOf(answer),why:"Die Zahlen steigen jeweils um 2. Die fehlende Zahl ist "+answer+".",hints:["Vergleiche zwei benachbarte Zahlen.","Der Abstand beträgt immer 2.","Die letzte Zahl ist "+answer+"."]};
+  const start=3+Math.floor(Math.random()*8),seq=Array.from({length:4},(_,i)=>start+i*2),answer=start+8;
+  const opts=shuffle([answer,answer+2,answer-2,answer+1]);
+  p={kind:"Zahlenreihe",prompt:"Welche Zahl fehlt am Ende der Reihe?",visual:seq.join("　→　")+"　→　?",opts:opts.map(String),answer:opts.indexOf(answer),why:"Die Zahlen steigen jeweils um 2: "+seq.join(", ")+" und danach "+answer+".",hints:["Vergleiche zwei benachbarte Zahlen.","Der Abstand beträgt immer 2.","Addiere 2 zur letzten sichtbaren Zahl: "+seq[3]+" + 2 = "+answer+"."]};
  }else if(pick===11){
   const pairs=[["◐","◑"],["◒","◓"],["◖","◗"],["◕","◔"]],idx=Math.floor(Math.random()*pairs.length),pair=pairs[idx],answer=pair[1],opts=shuffle([answer,...pairs.filter((_,i)=>i!==idx).map(q=>q[1])]);
   p={kind:"Spiegelachse",prompt:"Welches Zeichen ist das Spiegelbild des linken Symbols?",visual:"Spiegelachse: │\nLinks: "+pair[0]+"　　 Rechts: ?",opts,answer:opts.indexOf(answer),why:"Das rechte Zeichen ist das gespiegelte Gegenstück: "+answer+".",hints:["Achte darauf, welche Seite dunkel ist.","Bei der Spiegelung tauschen links und rechts.","Das gespiegelte Zeichen ist "+answer+"."]};
@@ -336,7 +336,8 @@ function showHint(){
  if(shown>=activePuzzle.hints.length){box.hidden=false;box.innerHTML="<strong>Letzter Hinweis</strong>"+activePuzzle.hints[activePuzzle.hints.length-1];return;}
  box.hidden=false;box.dataset.shown=String(shown+1);activePuzzle.hintsShown=shown+1;save();
  const h=document.createElement("strong");h.textContent="Hinweis "+(shown+1)+" von 3";box.innerHTML="";box.append(h,document.createTextNode(activePuzzle.hints[shown]));
- const btn=$("hintButton");if(btn)btn.textContent=shown===2?"Hinweis erneut anzeigen":"Nächsten Hinweis anzeigen";
+ const btn=$("hintButton");if(btn)btn.textContent=shown===2?"Alle Hinweise genutzt":"Nächsten Hinweis anzeigen";
+ if(shown===2&&!$("skipPuzzleButton")){const skip=document.createElement("button");skip.type="button";skip.id="skipPuzzleButton";skip.textContent="Ohne Belohnung weiter – nächsten Zug freigeben";skip.style.marginTop=".6rem";skip.onclick=()=>{activePuzzle=null;$("challenge").innerHTML="<h3>Rätsel abgeschlossen</h3><p>Du hast alle drei Hinweise genutzt. Dafür gibt es keine Belohnung. Du kannst jetzt wieder würfeln.</p>";$("answerFeedback").textContent="";$("roll").disabled=false;setStatus("Rätsel ohne Belohnung übersprungen. Du kannst wieder würfeln.");render();save();};$("challenge").append(skip);}
 }
 function answer(i){
  if(!activePuzzle||activePuzzle.answered)return;
