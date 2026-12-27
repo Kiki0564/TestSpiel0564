@@ -306,7 +306,17 @@ const missionLandmarks=[
 '<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V50h120v78M290 50h140"/><path d="M330 50l30-35 30 35M340 80h40v48h-40z"/></g>',
 '<g stroke="#111" fill="none" stroke-width="4"><path d="M300 128V40h120v88M290 40h140"/><path d="M330 60h60v50h-60z"/><path d="M360 20v30m-15-15h30"/></g>'
 ];
-function updateMissionHeading(){const n=((state.mission-1)%missionNames.length);const world=Math.floor((state.mission-1)/5);const worldNames=["Tal der Pharaonen","Der vergessene Dschungel","Burg der Schatten","Die versunkene Stadt","Der Berg aus Eis","Die Stadt aus Gold","Das unterirdische Reich","Das Tor der Ewigkeit"];$("missionTitle").textContent="Welt "+(world+1)+": "+worldNames[world]+" · Mission "+(((state.mission-1)%5)+1)+" von 5 – "+missionNames[n].split(" – ").slice(1).join(" – ");const objective=objectiveFor(state.mission);$("missionText").textContent=missionBriefs[n]+" "+objective.text;$("worldArt").innerHTML=worldArt[world];document.title=missionNames[n]+" – Chroniken der vergessenen Welten";}
+const worldDescriptions=[
+"Die Wüste birgt versiegelte Grabkammern. Sandstürme können dich zurückwerfen, während alte Sonnensymbole verborgene Schätze freigeben.",
+"Im dichten Urwald verändern Ranken und Hängebrücken deinen Weg. Lebendige Pfade können dich voranbringen – oder aufhalten.",
+"In der Burg der Schatten täuschen Spiegel und Fallgitter die Reisenden. Achte auf Muster, Umwege und verborgene Durchgänge.",
+"Unter den Wellen bestimmen Strömungen und Wasserblasen deinen Weg. Manche Kräfte tragen dich weiter, andere ziehen dich in die Tiefe.",
+"Auf dem Eispass ist jeder Schritt gefährlich. Rutschbahnen, Spalten und warme Quellen entscheiden über deinen Aufstieg.",
+"Zwischen goldenen Hallen und Säulenlabyrinthen warten wertvolle Opfergaben. Doch der Minotaurus bewacht die Wege zum Ausgang.",
+"Tief unter der Erde führen Kristalladern durch enge Höhlen. Kristallquellen schenken Kraft, während dunkle Gänge dich aufhalten.",
+"Im Tor der Ewigkeit verbinden sich die Wege aller Welten. Die letzten Zeichen und Prüfungen entscheiden, welches Ende du erreichst."
+];
+function updateMissionHeading(){const n=((state.mission-1)%missionNames.length);const world=Math.floor((state.mission-1)/5);const worldNames=["Tal der Pharaonen","Der vergessene Dschungel","Burg der Schatten","Die versunkene Stadt","Der Berg aus Eis","Die Stadt aus Gold","Das unterirdische Reich","Das Tor der Ewigkeit"];$("missionTitle").textContent="Welt "+(world+1)+": "+worldNames[world]+" · Mission "+(((state.mission-1)%5)+1)+" von 5 – "+missionNames[n].split(" – ").slice(1).join(" – ");const objective=objectiveFor(state.mission);$("missionText").textContent=worldDescriptions[world]+" "+missionBriefs[n]+" "+objective.text;$("worldArt").innerHTML=worldArt[world];document.title=missionNames[n]+" – Chroniken der vergessenen Welten";}
 function save(){state.puzzleSerial=puzzleSerial;state.types=types;state.cardBag=cardBag;state.activePuzzle=activePuzzle;try{localStorage.setItem("forgottenWorldsSave",JSON.stringify(state));}catch(e){setStatus("Automatisches Speichern ist in diesem Browser nicht verfügbar.");}}
 function addLog(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);save();}
 function setStatus(t){$("status").textContent=t;$("answerFeedback").textContent="";}
