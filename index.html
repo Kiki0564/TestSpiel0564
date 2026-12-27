@@ -1160,6 +1160,47 @@ function resolveRootGuardian(choice){
  }
  render();save();return true;
 }
+function showMemoryFlower(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W2-10";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Die Blume der Erinnerung hast du bereits gefunden.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Die Blume der Erinnerung";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Auf einer stillen Lichtung wächst eine einzelne Blume. Ihre Blütenblätter schimmern in wechselnden Farben, und in jedem scheint ein Bild aus einer längst vergangenen Zeit aufzuleuchten. Eine leise Stimme flüstert: „Erinnerung ist Geschenk und Verantwortung zugleich.“ Du kannst die Blüte vorsichtig berühren, sie pflücken oder sie schützen, damit sie weiterwachsen kann."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Was tust du mit der Blume?";$("challenge").append(q);
+ const choices=[["Die Blüte vorsichtig berühren","touch"],["Die Blume pflücken","pick"],["Die Blume schützen und stehen lassen","protect"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveMemoryFlower(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Die Blume wartet. Deine Entscheidung wird in Erinnerung bleiben.");return true;
+}
+function resolveMemoryFlower(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W2-10")return false;
+ if(!["touch","pick","protect"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W2-10"))return false;
+ state.resolvedSurprises.push("W2-10");state.activeSurprise=null;
+ if(choice==="touch"){
+  addSpecialItem("fragments","memory-flower-memory-fragment");
+  recordWorldDecision("W2-10","flower-memory-touched");
+  $("challenge").innerHTML="<h3>Ein Bild aus alter Zeit</h3><p>Als du die Blüte berührst, erscheint vor deinem inneren Auge ein Bild: Ein Kind pflanzt einst einen winzigen Setzling an genau dieser Stelle. Die Erinnerung wird zu einem leuchtenden Fragment, das du mitnehmen kannst.</p>";
+  setStatus("Du erhältst ein Fragment aus der Erinnerung der Blume.");
+  addLog("Blume der Erinnerung: berührt, Erinnerungsfragment erhalten.");
+ }else if(choice==="pick"){
+  addSpecialItem("relics","memory-flower-petal-relic");
+  recordWorldDecision("W2-10","flower-picked");
+  $("challenge").innerHTML="<h3>Ein kostbares Blütenblatt</h3><p>Du pflückst die Blume vorsichtig. Sie verwelkt nicht, sondern löst sich in Licht auf. In deiner Hand bleibt ein schimmerndes Blütenblatt zurück, das seine Farbe verändert, wenn du an wichtige Entscheidungen denkst. Du bewahrst es als Relikt auf.</p>";
+  setStatus("Du erhältst das Relikt des Erinnerungsblütenblatts.");
+  addLog("Blume der Erinnerung: gepflückt, Blütenblatt-Relikt erhalten.");
+ }else{
+  recordWorldDecision("W2-10","flower-protected");
+  $("challenge").innerHTML="<h3>Eine Erinnerung für die Zukunft</h3><p>Du entfernst vorsichtig das überwuchernde Laub und schützt die Blume vor dem zertretenen Pfad. Ihre Blütenblätter leuchten heller. Die Stimme flüstert: „Was du bewahrst, kann eines Tages auch dich bewahren.“ Die Blume bleibt an ihrem Platz und wird sich an deine Fürsorge erinnern.</p>";
+  setStatus("Du hast die Blume geschützt. Ihre Erinnerung an dich bleibt bestehen.");
+  addLog("Blume der Erinnerung: geschützt; die Blume merkt sich deine Fürsorge.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
