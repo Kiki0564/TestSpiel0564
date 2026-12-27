@@ -713,6 +713,47 @@ function resolveUndergroundOasis(choice){
  }
  render();save();return true;
 }
+function showGoldenScarab(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W1-09";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Dem goldenen Skarabäus bist du bereits begegnet.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der goldene Skarabäus";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="Ein goldener Skarabäus krabbelt über den warmen Steinboden. Als du dich näherst, hält er inne und dreht sich zu dir. Auf seinem Rücken leuchtet ein winziges Zeichen. Er scheint einen Weg zu kennen. Du kannst ihm folgen, versuchen ihn einzufangen oder ihn unbehelligt weiterziehen lassen."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie gehst du mit dem Skarabäus um?";$("challenge").append(q);
+ const choices=[["Dem Skarabäus folgen","follow"],["Versuchen, ihn einzufangen","catch"],["Ihn in Ruhe weiterziehen lassen","release"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveGoldenScarab(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Der goldene Skarabäus wartet auf deine Entscheidung.");return true;
+}
+function resolveGoldenScarab(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W1-09")return false;
+ if(!["follow","catch","release"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W1-09"))return false;
+ state.resolvedSurprises.push("W1-09");state.activeSurprise=null;
+ if(choice==="follow"){
+  addSpecialItem("keys","scarab-hidden-room-key");
+  recordWorldDecision("W1-09","followed-scarab");
+  $("challenge").innerHTML="<h3>Der verborgene Raum</h3><p>Der Skarabäus führt dich zu einer schmalen Fuge in der Wand. Dahinter liegt eine kleine Kammer mit alten Sternzeichen. Zwischen den Steinen findest du einen Schlüssel mit Skarabäusprägung. Das Tier verschwindet durch einen Spalt.</p>";
+  setStatus("Du entdeckst einen verborgenen Raum und erhältst einen besonderen Schlüssel.");
+  addLog("Goldener Skarabäus: verborgenem Weg gefolgt, Schlüssel gefunden.");
+ }else if(choice==="catch"){
+  addSpecialItem("relics","golden-scarab-charm");
+  recordWorldDecision("W1-09","scarab-caught");
+  $("challenge").innerHTML="<h3>Der Skarabäus als Glücksbringer</h3><p>Du fängst den Skarabäus vorsichtig in einem kleinen Tuch. Er verwandelt sich in einen goldenen Anhänger, der warm in deiner Hand liegt. Du erhältst ein besonderes Relikt.</p>";
+  setStatus("Du erhältst den goldenen Skarabäus-Anhänger.");
+  addLog("Goldener Skarabäus: gefangen, Glücksbringer erhalten.");
+ }else{
+  recordWorldDecision("W1-09","scarab-released");
+  $("challenge").innerHTML="<h3>Ein freier Weg</h3><p>Du lässt das kleine Wesen ziehen. Es hält noch einmal inne, als wolle es dir danken. Dann verschwindet es in der Dunkelheit. Für einen Augenblick leuchtet an der Wand ein Zeichen auf: eine Sonne über einem offenen Tor.</p>";
+  setStatus("Du lässt den Skarabäus frei. Ein geheimnisvolles Zeichen bleibt zurück.");
+  addLog("Goldener Skarabäus: freigelassen.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
