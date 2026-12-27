@@ -129,12 +129,8 @@ function makePuzzle(){
   const opts=shuffle([missing,missing+1,Math.max(1,missing-1),left]);
   p={kind:"Waagenprüfung",prompt:"Die Waage ist im Gleichgewicht. Wie viele Steine fehlen rechts?",visual:"LINKS　● ".repeat(0)+"LINKS: "+"● ".repeat(left)+"\nRECHTS: "+"● ".repeat(right)+" + ?",opts:opts.map(String),answer:opts.indexOf(missing),why:"Rechts fehlen "+left+" − "+right+" = "+missing+" Steine.",hints:["Beide Seiten müssen gleich viele Steine haben.","Zähle die Steine auf beiden Seiten.","Ziehe die rechte vorhandene Anzahl von der linken ab."]};
  }else if(pick===3){
-  const digits=shuffle([1,2,3,4,5]).slice(0,3),target=shuffle(digits),[x,y,z]=target;
-  const perms=[[x,y,z],[x,z,y],[y,x,z],[y,z,x],[z,x,y],[z,y,x]];
-  const wrong=shuffle(perms.filter(q=>q.join("")!==target.join(""))).slice(0,3);
-  const choices=shuffle([target,...wrong]),opts=choices.map(q=>q.join(" – "));
-  const clues=["Die "+x+" steht an erster Stelle.","Die "+y+" steht zwischen den beiden anderen Ziffern."];
-  p={kind:"Logikschloss",prompt:"Finde die einzige Reihenfolge, die beide Hinweise erfüllt.",visual:"Ziffern: "+digits.join(" · ")+"\nHinweis 1: "+clues[0]+"\nHinweis 2: "+clues[1],opts,answer:opts.indexOf(target.join(" – ")),why:"Nur "+target.join(" – ")+" erfüllt beide Hinweise: "+clues.join(" "),hints:["Beginne mit der Ziffer, deren Platz festgelegt ist.","Die mittlere Ziffer ist ebenfalls eindeutig festgelegt.","Die Reihenfolge lautet "+target.join(" – ")+"."]};
+  const digits=shuffle([1,2,3,4,5,6]).slice(0,3),target=shuffle(digits),[x,y,z]=target;
+  p={kind:"Drehradschloss",wheel:true,digits:digits,code:target,prompt:"Stelle die drei Zahlenräder so ein, dass beide Hinweise stimmen.",visual:"Verfügbare Ziffern: "+digits.join(" · ")+"\nHinweis 1: Die "+x+" steht ganz links.\nHinweis 2: Die mittlere Zahl ist größer als die rechte Zahl.",opts:[],answer:0,why:"Links muss "+x+" stehen. Von den beiden übrigen Ziffern ist "+y+" größer als "+z+". Der Code lautet "+target.join(" – ")+".",hints:["Der erste Hinweis legt das linke Rad fest: "+x+".","Vergleiche die beiden übrigen Ziffern: Die größere gehört in die Mitte.","Damit bleibt nur der Code "+target.join(" – ")+"."]};
  }else if(pick===4){
   const n=2+Math.floor(Math.random()*5),turns=2+Math.floor(Math.random()*3),answer=n*turns;
   const opts=shuffle([answer,answer+n,answer-n,answer+2]);
@@ -262,13 +258,16 @@ function showPuzzle(){
  const h=document.createElement("h3");h.textContent=p.kind+" · Stufe "+p.level;$("challenge").append(h);
  const q=document.createElement("p");q.textContent=p.prompt;$("challenge").append(q);
  const v=document.createElement("p");v.style.fontSize="1.35rem";v.style.fontWeight="750";v.style.textAlign="center";v.style.whiteSpace="pre-wrap";v.textContent=p.visual;$("challenge").append(v);
- const opts=document.createElement("div");opts.className="options";
- p.opts.forEach((o,i)=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>answer(i);opts.append(b);});
- $("challenge").append(opts);
- const hintBtn=document.createElement("button");hintBtn.type="button";hintBtn.id="hintButton";hintBtn.textContent="Tipp anzeigen";hintBtn.style.marginTop=".7rem";hintBtn.onclick=()=>showHint();$("challenge").append(hintBtn);
+ if(p.wheel){
+  const wheels=document.createElement("div");wheels.className="options";wheels.style.gridTemplateColumns="repeat(3,minmax(0,1fr))";const selects=[];
+  for(let j=0;j<3;j++){const label=document.createElement("label");label.style.display="grid";label.style.gap=".25rem";label.style.textAlign="center";label.textContent=["Links","Mitte","Rechts"][j];const sel=document.createElement("select");sel.setAttribute("aria-label",label.textContent);const blank=document.createElement("option");blank.value="";blank.textContent="–";sel.append(blank);p.digits.forEach(function(n){const o=document.createElement("option");o.value=String(n);o.textContent=String(n);sel.append(o);});label.append(sel);wheels.append(label);selects.push(sel);}
+  const check=document.createElement("button");check.type="button";check.className="primary";check.textContent="Schloss prüfen";check.style.gridColumn="1 / -1";check.onclick=function(){if(selects.some(function(sel){return !sel.value;})){$("answerFeedback").textContent="Bitte stelle alle drei Zahlenräder ein.";return;}const values=selects.map(function(sel){return Number(sel.value);});answer(values.every(function(n,i){return n===p.code[i];})?0:-1);};wheels.append(check);$("challenge").append(wheels);
+ }else{
+  const opts=document.createElement("div");opts.className="options";p.opts.forEach(function(o,i){const btn=document.createElement("button");btn.textContent=o;btn.onclick=function(){answer(i);};opts.append(btn);});$("challenge").append(opts);
+ }
+ const hintBtn=document.createElement("button");hintBtn.type="button";hintBtn.id="hintButton";hintBtn.textContent="Tipp anzeigen";hintBtn.style.marginTop=".7rem";hintBtn.onclick=function(){showHint();};$("challenge").append(hintBtn);
  const hintBox=document.createElement("div");hintBox.className="hintbox";hintBox.id="hintBox";hintBox.hidden=true;$("challenge").append(hintBox);
- $("answerFeedback").textContent="";setStatus("Löse die Aufgabe. Wenn du nicht weiterkommst, kannst du einen Tipp anfordern.");
- save();
+ $("answerFeedback").textContent="";setStatus("Löse die Aufgabe. Wenn du nicht weiterkommst, kannst du einen Tipp anfordern.");save();
 }
 function showHint(){
  if(!activePuzzle)return;
