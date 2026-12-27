@@ -789,7 +789,7 @@ function resolveSunGate(choice){
    removeSpecialItem(used.type,used.id);
    addSpecialItem("keys","sun-gate-key");
    recordWorldDecision("W1-10","item-used-"+used.id);
-   $("challenge").innerHTML="<h3>Ein Gegenstand öffnet den Weg</h3><p>Du setzt "+used.id+" in die passende Vertiefung. Das Tor erkennt die alte Magie und öffnet sich. Der eingesetzte Gegenstand bleibt im Mechanismus zurück. Du erhältst dafür einen Sonnenschlüssel aus der geöffneten Kammer.</p>";
+   const itemNames={"buried-passage-key":"den Schlüssel des verborgenen Gangs","scarab-hidden-room-key":"den Skarabäusschlüssel","pharaoh-gear-artifact":"das Zahnrad-Artefakt","pharaoh-spirit-signet":"das Pharaonensiegel","sarcophagus-scarab-seal":"das Skarabäussiegel","sun-floor-plate-compass":"den Weg-Kompass","desert-sun-relic":"das Sonnenrelikt","golden-scarab-charm":"den goldenen Skarabäus-Anhänger","oasis-water-relic":"das Relikt des Oasenwassers","pharaoh-grave-fragment":"das Pharaonenfragment","pharaoh-spirit-knowledge-fragment":"das Wissensfragment","eight-lights-scroll-fragment":"das Schriftfragment"}; $("challenge").innerHTML="<h3>Ein Gegenstand öffnet den Weg</h3><p>Du setzt "+(itemNames[used.id]||"deinen besonderen Gegenstand")+" in die passende Vertiefung. Das Tor erkennt die alte Magie und öffnet sich. Der eingesetzte Gegenstand bleibt im Mechanismus zurück. Du erhältst dafür einen Sonnenschlüssel aus der geöffneten Kammer.</p>";
    setStatus("Ein besonderer Gegenstand wurde eingesetzt. Du erhältst einen Sonnenschlüssel.");
    addLog("Tor der Sonne: besonderen Gegenstand eingesetzt, Sonnenschlüssel erhalten.");
   }else{
