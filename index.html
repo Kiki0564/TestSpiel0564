@@ -1287,6 +1287,46 @@ function resolveLivingPortraits(choice){
  }
  render();save();return true;
 }
+function showJailer(){
+ ensureSurpriseData();if(campaignLocked()||state.missionComplete)return false;
+ const eventId="W3-03";
+ if(!state.surpriseHistory.includes(eventId)){if(!markSurpriseUsed(eventId))return false;}
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes(eventId)){setStatus("Mit dem Kerkermeister hast du bereits verhandelt.");return false;}
+ state.activeSurprise=eventId;save();$("answerFeedback").textContent="";$("challenge").innerHTML="";
+ const h=document.createElement("h3");h.textContent="Der Kerkermeister";$("challenge").append(h);
+ const story=document.createElement("p");story.textContent="In einem feuchten Gang sitzt ein alter Kerkermeister an einem Tisch. An seinem Gürtel hängen mehrere Schlüssel. Er bietet dir einen davon an – aber nicht umsonst. Du kannst einen Tausch eingehen, sein Angebot ablehnen oder so tun, als würdest du zustimmen, um ihn abzulenken."; $("challenge").append(story);
+ const q=document.createElement("p");q.textContent="Wie reagierst du auf sein Angebot?";$("challenge").append(q);
+ const choices=[["Einen Tausch eingehen","trade"],["Das Angebot ablehnen","refuse"],["Den Kerkermeister täuschen","deceive"]];
+ const wrap=document.createElement("div");wrap.className="options";
+ choices.forEach(([label,value])=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>resolveJailer(value);wrap.append(btn);});
+ $("challenge").append(wrap);setStatus("Der Kerkermeister wartet auf deine Antwort.");return true;
+}
+function resolveJailer(choice){
+ ensureSurpriseData();if(campaignLocked()||state.activeSurprise!=="W3-03")return false;
+ if(!["trade","refuse","deceive"].includes(choice))return false;
+ if(!Array.isArray(state.resolvedSurprises))state.resolvedSurprises=[];
+ if(state.resolvedSurprises.includes("W3-03"))return false;
+ state.resolvedSurprises.push("W3-03");state.activeSurprise=null;
+ if(choice==="trade"){
+  addSpecialItem("keys","dungeon-keeper-key");
+  recordWorldDecision("W3-03","jailer-deal-accepted");
+  $("challenge").innerHTML="<h3>Ein Handel im Dunkeln</h3><p>Du tauschst eine kleine Kostbarkeit gegen einen der alten Schlüssel. Der Kerkermeister hält sein Wort und schiebt dir den Schlüssel über den Tisch. Er könnte eine der vergessenen Türen der Burg öffnen.</p>";
+  setStatus("Du erhältst einen alten Kerkerschlüssel.");
+  addLog("Kerkermeister: Handel abgeschlossen, Kerkerschlüssel erhalten.");
+ }else if(choice==="refuse"){
+  recordWorldDecision("W3-03","jailer-deal-refused");
+  $("challenge").innerHTML="<h3>Kein Geschäft</h3><p>Du lehnst ruhig ab. Der Kerkermeister zuckt mit den Schultern und wendet sich wieder seinem Buch zu. Du gehst ohne Verlust weiter.</p>";
+  setStatus("Du hast das Angebot abgelehnt. Es entsteht dir kein Nachteil.");
+  addLog("Kerkermeister: Handel abgelehnt.");
+ }else{
+  recordWorldDecision("W3-03","jailer-deal-deceived");
+  $("challenge").innerHTML="<h3>Ein misslungener Trick</h3><p>Du versuchst, den Kerkermeister abzulenken. Er bemerkt deine Absicht und schließt die Schlüssel in eine Schublade. Du ziehst dich zurück, ohne etwas zu gewinnen oder zu verlieren.</p>";
+  setStatus("Der Kerkermeister hat deinen Trick durchschaut. Du gehst unverletzt weiter.");
+  addLog("Kerkermeister: Täuschungsversuch erkannt.");
+ }
+ render();save();return true;
+}
 function markSurpriseUsed(id){
  ensureSurpriseData();if(typeof id!=="string"||!id.trim()||state.surpriseMission===state.mission||state.surpriseHistory.includes(id))return false;
  state.surpriseCheckedMission=state.mission;state.surpriseMission=state.mission;state.surpriseHistory.push(id);save();return true;
